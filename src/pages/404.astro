@@ -1,101 +1,42 @@
 ---
 import Base from '../layouts/Base.astro';
-import EpisodeCard from '../components/EpisodeCard.astro';
-import { latest, topics, stats } from '../lib/data';
-
-const recent = latest(3);
+import { stats } from '../lib/data';
 ---
 
-<Base title="Bu adres uzayda yok" description="Aradığınız sayfa bulunamadı." noindex>
-  <section class="nf">
-    <div class="wrap nf-in">
-      <p class="eyebrow">404</p>
-      <h1 class="nf-title">Bu koordinatta<br /><em>bir şey yok</em></h1>
-      <p class="lede nf-lede">
-        Aradığınız adres taşınmış ya da hiç var olmamış olabilir.
-        Arşivde {stats.total} bölüm duruyor — haritadan ya da aramadan bulabilirsiniz.
-      </p>
-
-      <div class="nf-actions">
-        <a class="btn btn-primary" href="/uzay">Haritaya dön</a>
-        <button class="btn btn-ghost" id="nfSearch">Arşivde ara</button>
-      </div>
-
-      <div class="nf-topics">
-        <p class="mono nf-sub">Kümeler</p>
-        <ul>
-          {topics.map((t) => (
-            <li><a href={`/konu/${t.id}`}>{t.name}</a></li>
-          ))}
-        </ul>
-      </div>
-    </div>
-
-    <div class="nf-stars" aria-hidden="true"></div>
-  </section>
-
-  <section class="section wrap" aria-labelledby="nf-recent" data-playlist>
-    <h2 id="nf-recent" class="nf-h2">Belki bunları arıyordunuz</h2>
-    <div class="nf-grid">
-      {recent.map((ep, i) => <EpisodeCard ep={ep} index={i} />)}
-    </div>
+<Base title="Bulunamadı" description="Aradığınız sayfa yok." noindex>
+  <section class="nf edge">
+    <p class="tag tag-line rise">404</p>
+    <h1 class="nf-h">
+      <span class="nf-w" data-split="char">Böyle bir</span>
+      <span class="nf-w nf-i" data-split="char">sayfa yok</span>
+    </h1>
+    <p class="nf-p rise measure" style="--delay:480ms">
+      Adres taşınmış ya da hiç var olmamış olabilir. Arşivde {stats.total} bölüm duruyor.
+    </p>
+    <nav class="nf-n rise" style="--delay:600ms" aria-label="Öneriler">
+      <a href="/sozluk"><span class="ul">Entelektüel Sözlük</span></a>
+      <a href="/sohbetler"><span class="ul">Kafamda Deli Sorular</span></a>
+      <a href="/"><span class="ul">Ana sayfa</span></a>
+    </nav>
   </section>
 </Base>
 
-<script>
-  document.addEventListener('astro:page-load', () => {
-    document.getElementById('nfSearch')?.addEventListener('click', () => {
-      document.dispatchEvent(new CustomEvent('uzay:search-open'));
-    });
-  });
-</script>
-
 <style>
-  .nf { position: relative; padding-block: clamp(7rem, 16vh, 11rem) clamp(2rem, 5vw, 4rem); overflow: hidden; }
-  .nf-in { position: relative; z-index: 1; max-width: 44rem; }
-
-  .nf-stars {
-    position: absolute; inset: 0; pointer-events: none;
-    background:
-      radial-gradient(1px 1px at 18% 24%, rgba(237,233,225,.35) 50%, transparent 51%),
-      radial-gradient(1px 1px at 72% 18%, rgba(232,133,58,.4) 50%, transparent 51%),
-      radial-gradient(1px 1px at 38% 70%, rgba(237,233,225,.22) 50%, transparent 51%),
-      radial-gradient(1px 1px at 88% 58%, rgba(127,177,135,.34) 50%, transparent 51%),
-      radial-gradient(1px 1px at 58% 88%, rgba(237,233,225,.18) 50%, transparent 51%),
-      radial-gradient(700px 400px at 62% 12%, rgba(232,133,58,.07), transparent 62%);
+  .nf {
+    min-height: 84vh;
+    display: flex; flex-direction: column; justify-content: center;
+    gap: clamp(1.4rem, 3vw, 2.4rem);
+    padding-block: 9rem 4rem;
   }
-
-  .nf-title {
-    font-size: clamp(2.6rem, 8vw, 5.4rem);
-    line-height: 0.98;
-    letter-spacing: -0.028em;
-    margin-block: 0.9rem 1.2rem;
+  .nf-h {
+    font-family: var(--serif);
+    font-size: var(--t-huge);
+    font-weight: 300; line-height: 0.84;
+    letter-spacing: var(--track-tight);
   }
-  .nf-title em { font-style: italic; color: var(--es-2); }
-  .nf-lede { max-width: 34rem; }
-  .nf-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-top: 1.7rem; }
-
-  .nf-topics { margin-top: 2.8rem; }
-  .nf-sub {
-    font-size: var(--fs-micro); letter-spacing: var(--track-mono);
-    text-transform: uppercase; color: var(--text-3); margin-bottom: 0.7rem;
-  }
-  .nf-topics ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.35rem; }
-  .nf-topics a {
-    display: inline-block;
-    padding: 0.35rem 0.75rem;
-    border: 1px solid var(--line-2);
-    border-radius: var(--r-full);
-    font-size: var(--fs-xs);
-    color: var(--text-2);
-    transition: border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
-  }
-  .nf-topics a:hover { border-color: var(--es-line); color: var(--es-2); }
-
-  .nf-h2 {
-    font-family: var(--font-mono); font-size: var(--fs-micro); font-weight: 400;
-    letter-spacing: var(--track-mono); text-transform: uppercase; color: var(--text-3);
-    margin-bottom: 1.1rem;
-  }
-  .nf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(228px, 1fr)); gap: 1rem; }
+  .nf-w { display: block; }
+  .nf-i { font-style: italic; color: var(--es); padding-left: 0.8em; }
+  .nf-p { color: var(--dim); }
+  .nf-n { display: flex; gap: 2rem; flex-wrap: wrap; font-size: var(--t-small); color: var(--dim); }
+  .nf-n a:hover { color: var(--paper); }
 </style>

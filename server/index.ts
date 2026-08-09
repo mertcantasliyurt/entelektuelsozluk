@@ -88,7 +88,7 @@ async function handleContact(request: Request, env: Env): Promise<Response> {
     method: 'POST',
     headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, 'content-type': 'application/json' },
     body: JSON.stringify({
-      from: env.CONTACT_FROM ?? 'Düşünce Uzayı <site@entelektuelsozluk.com>',
+      from: env.CONTACT_FROM ?? 'Entelektüel Sözlük <site@entelektuelsozluk.com>',
       to: [env.CONTACT_TO ?? DEFAULT_TO],
       reply_to: email,
       subject: `[${subject}] ${name}`,

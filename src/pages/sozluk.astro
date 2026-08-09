@@ -1,20 +1,19 @@
 ---
 import Base from '../layouts/Base.astro';
-import PageHero from '../components/PageHero.astro';
-import EpisodeList from '../components/EpisodeList.astro';
-import { byShow, getShow, dictionaryEntries } from '../lib/data';
+import Rows from '../components/Rows.astro';
+import { byShow, dictionaryEntries, getShow } from '../lib/data';
+import { SITE, SHOWS } from '../lib/site';
 import { clockDuration } from '../lib/text.mjs';
-import { SITE } from '../lib/site';
 
 const show = getShow('es')!;
 const eps = byShow('es');
-const entries = dictionaryEntries();
+const dict = dictionaryEntries();
 const hours = Math.round(eps.reduce((a, e) => a + e.durationSec, 0) / 3600);
 
 const schema = {
   '@context': 'https://schema.org',
   '@type': 'PodcastSeries',
-  name: show.name,
+  name: SHOWS.es.name,
   description: show.description,
   url: `${SITE.url}/sozluk`,
   image: show.image,
@@ -23,98 +22,126 @@ const schema = {
 };
 ---
 
-<Base title="Entelektüel Sözlük" description={show.description} show="es" image={show.image} schema={schema}>
-  <PageHero
-    eyebrow="Yayın"
-    title="Entelektüel Sözlük"
-    lede={show.tagline}
-    facts={[
-      { n: eps.length, label: 'Bölüm' },
-      { n: entries.length, label: 'Madde' },
-      { n: `${hours} sa`, label: 'Süre' },
-    ]}
-  />
+<Base
+  title="Entelektüel Sözlük"
+  description={`${dict.length} madde başı, ${eps.length} bölüm. Kavramları hap bilgi hâlinde anlatan podcast sözlüğü.`}
+  show="es"
+  schema={schema}
+>
+  <!-- ══ Başlık ══ -->
+  <header class="hero edge">
+    <p class="tag tag-line rise"><span class="mark"></span>Yayın</p>
+    <h1 class="hero-h">
+      <span class="hero-w" data-split="char">Entelektüel</span>
+      <span class="hero-w hero-i" data-split="char">Sözlük</span>
+    </h1>
+    <p class="hero-p rise measure" style="--delay:420ms">
+      Karmaşık dünyayı hap bilgi formatında anlaşılır kılan bir podcast sözlüğü.
+      Kimi madde tek bir kelime, kimi bir deneme.
+    </p>
+    <dl class="facts rise" style="--delay:540ms">
+      <div><dt class="tag">Bölüm</dt><dd>{eps.length}</dd></div>
+      <div><dt class="tag">Madde başı</dt><dd>{dict.length}</dd></div>
+      <div><dt class="tag">Saat</dt><dd>{hours}</dd></div>
+    </dl>
+  </header>
 
-  <section class="section wrap" aria-labelledby="dict-h">
-    <div class="sec-head">
-      <h2 id="dict-h">Madde başları</h2>
-      <p class="sec-note">
-        Sözlüğün çekirdeği: tek kavramı beş dakikanın altında anlatan {entries.length} kısa bölüm.
-        Sırayla okunmaz — içinde gezilir.
-      </p>
+  <!-- ══ Madde başları: sözlüğün çekirdeği ══ -->
+  {dict.length > 0 && (
+    <section class="band-tight edge" aria-labelledby="mad-h" data-playlist>
+      <div class="head">
+        <h2 id="mad-h" class="tag tag-line rise">Madde başları</h2>
+        <p class="head-note tag rise">beş dakikanın altında, tek kavram</p>
+      </div>
+
+      <ul class="dict skew">
+        {dict.map((ep, i) => (
+          <li class="dw magnet">
+            <a href={`/bolum/${ep.slug}`}>
+              <span class="dw-t">{ep.title}</span>
+              <span class="dw-d tag">{clockDuration(ep.durationSec)}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+
+  <!-- ══ Tüm bölümler ══ -->
+  <section class="band edge" aria-labelledby="tum-h">
+    <div class="head">
+      <h2 id="tum-h" class="tag tag-line rise">Tüm bölümler</h2>
+      <p class="head-note tag rise">{eps.length} bölüm, yeniden eskiye</p>
     </div>
-
-    <ul class="dict" data-playlist data-stagger>
-      {entries.map((ep, i) => (
-        <li class="dict-item reveal" style={`--reveal-delay:${Math.min(i, 10) * 40}ms`}>
-          <a class="dict-word" href={`/bolum/${ep.slug}`}>{ep.title}</a>
-          <span class="mono dict-dur">{clockDuration(ep.durationSec)}</span>
-          <button
-            class="dict-play"
-            data-play
-            data-slug={ep.slug}
-            data-title={ep.title}
-            data-audio={ep.audioUrl}
-            data-image={ep.image}
-            data-show="es"
-            data-duration={ep.durationSec}
-            aria-label={`Oynat: ${ep.title}`}
-          >
-            <svg class="ic-play" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
-            <svg class="ic-pause" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
-          </button>
-        </li>
-      ))}
-    </ul>
-  </section>
-
-  <section class="section wrap" aria-labelledby="all-h">
-    <div class="sec-head">
-      <h2 id="all-h">Tüm bölümler</h2>
-      <p class="sec-note">Uzun denemeler ve madde başları bir arada.</p>
-    </div>
-    <EpisodeList episodes={eps} filterable showBadge={false} />
+    <Rows episodes={eps} chunk={28} />
   </section>
 </Base>
 
 <style>
-  .sec-head { margin-bottom: 1.8rem; max-width: 46rem; }
-  .sec-note { font-size: var(--fs-sm); color: var(--text-3); margin-top: 0.5rem; line-height: 1.6; }
+  .hero {
+    min-height: 74vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: clamp(1.4rem, 3vw, 2.4rem);
+    padding-block: 9rem 3rem;
+  }
+  .hero-h {
+    font-family: var(--serif);
+    font-size: var(--t-huge);
+    font-weight: 300;
+    line-height: 0.84;
+    letter-spacing: var(--track-tight);
+  }
+  .hero-w { display: block; }
+  .hero-i { font-style: italic; color: var(--accent); padding-left: 0.9em; }
+  .hero-p { color: var(--dim); }
 
+  .facts { display: flex; gap: clamp(1.8rem, 5vw, 4rem); margin: 0; flex-wrap: wrap; }
+  .facts div { display: flex; flex-direction: column-reverse; gap: 0.3rem; }
+  .facts dd {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: clamp(1.9rem, 4vw, 3rem);
+    font-weight: 300;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: clamp(1.8rem, 4vw, 3rem);
+  }
+  .head-note { color: var(--faint); }
+
+  /* ── Madde başları: kelime alanı ── */
   .dict {
-    list-style: none; margin: 0; padding: 0;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-    gap: 0.15rem 1.4rem;
+    list-style: none;
+    margin: 0; padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.15em 1.1em;
+    align-items: baseline;
   }
-  .dict-item {
-    display: flex; align-items: baseline; gap: 0.6rem;
-    padding: 0.55rem 0.5rem;
-    border-bottom: 1px solid var(--line);
-    transition: border-color var(--t-fast) var(--ease);
+  .dw a { display: inline-flex; align-items: baseline; gap: 0.5em; }
+  .dw-t {
+    font-family: var(--serif);
+    font-size: clamp(1.5rem, 3.6vw, 2.9rem);
+    font-weight: 300;
+    line-height: 1.15;
+    letter-spacing: var(--track-tight);
+    color: var(--dim);
+    transition: color var(--d-mid) var(--ease);
   }
-  .dict-item:hover { border-bottom-color: var(--es-line); }
-  .dict-word {
-    font-family: var(--font-display);
-    font-size: 1.22rem;
-    font-weight: 500;
-    flex: 1;
-    min-width: 0;
-    transition: color var(--t-fast) var(--ease);
+  .dw-d { opacity: 0; transition: opacity var(--d-mid) var(--ease); }
+  .dw:hover .dw-t { color: var(--paper); }
+  .dw:hover .dw-d { opacity: 1; }
+
+  @media (max-width: 640px) {
+    .dict { gap: 0.1em 0.8em; }
   }
-  .dict-item:hover .dict-word { color: var(--es-2); }
-  .dict-dur { font-size: var(--fs-micro); color: var(--text-4); flex: none; }
-  .dict-play {
-    display: grid; place-items: center;
-    width: 24px; height: 24px;
-    border-radius: 50%;
-    color: var(--text-4);
-    flex: none;
-    transition: color var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
-  }
-  .dict-play:hover { color: var(--es-2); background: var(--es-soft); }
-  .dict-play .ic-pause { display: none; }
-  .dict-play.is-current { color: var(--es-2); }
-  .dict-play.is-playing .ic-play { display: none; }
-  .dict-play.is-playing .ic-pause { display: block; }
 </style>

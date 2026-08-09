@@ -1,0 +1,165 @@
+---
+import type { Episode } from '../lib/data';
+import { clockDuration, trDate } from '../lib/text.mjs';
+
+interface Props {
+  episodes: Episode[];
+  /** Numaralandırma listenin bir sıra olduğunu söylüyorsa açılır (seriler). */
+  numbered?: boolean;
+  showBadge?: boolean;
+  /** Uzun listelerde ilk N satır gösterilir, gerisi istenince açılır. */
+  chunk?: number;
+}
+
+const { episodes: eps, numbered = false, showBadge = false, chunk = 0 } = Astro.props;
+const limit = chunk > 0 ? chunk : eps.length;
+---
+
+<div class="rows-wrap" data-playlist data-chunk={chunk || undefined}>
+  <ol class="rows skew" role="list">
+    {eps.map((ep, i) => (
+      <li class="r" data-show={ep.show} data-i={i} hidden={i >= limit}>
+        <a class="r-a" href={`/bolum/${ep.slug}`}>
+          {numbered && <span class="r-n tag">{String(i + 1).padStart(2, '0')}</span>}
+          {showBadge && <span class="r-mark"><span class="mark"></span></span>}
+          <span class="r-t">{ep.title}</span>
+          <span class="r-m">
+            <span class="tag">{trDate(ep.date)}</span>
+            <span class="tag r-d">{clockDuration(ep.durationSec)}</span>
+          </span>
+        </a>
+        <button
+          class="r-p"
+          data-play
+          data-slug={ep.slug}
+          data-title={ep.title}
+          data-audio={ep.audioUrl}
+          data-image={ep.image}
+          data-show={ep.show}
+          data-duration={ep.durationSec}
+          aria-label={`Oynat: ${ep.title}`}
+        >
+          <svg class="i-play" viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+          <svg class="i-pause" viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M7 5h3.4v14H7zM13.6 5H17v14h-3.4z"/></svg>
+        </button>
+      </li>
+    ))}
+  </ol>
+
+  {chunk > 0 && eps.length > chunk && (
+    <button class="rows-more" data-more>
+      <span class="ul">Daha fazla</span>
+      <span class="tag" data-rest>{eps.length - chunk}</span>
+    </button>
+  )}
+</div>
+
+<script>
+  /** Kademeli gösterim. Tüm satırlar zaten HTML'de — JS yalnızca gizliyor. */
+  document.addEventListener('astro:page-load', () => {
+    document.querySelectorAll<HTMLElement>('.rows-wrap[data-chunk]').forEach((wrap) => {
+      if (wrap.dataset.bound) return;
+      wrap.dataset.bound = '1';
+
+      const chunk = Number(wrap.dataset.chunk) || 24;
+      const rows = [...wrap.querySelectorAll<HTMLElement>('.r')];
+      const btn = wrap.querySelector<HTMLButtonElement>('[data-more]');
+      const rest = wrap.querySelector<HTMLElement>('[data-rest]');
+      let shown = chunk;
+
+      btn?.addEventListener('click', () => {
+        shown += chunk;
+        rows.forEach((r, i) => { r.hidden = i >= shown; });
+        const left = rows.length - shown;
+        if (rest) rest.textContent = String(Math.max(0, left));
+        if (left <= 0 && btn) btn.hidden = true;
+        window.__uzayPlayer?.bindPageButtons?.();
+      });
+    });
+  });
+</script>
+
+<style>
+  .rows { list-style: none; margin: 0; padding: 0; }
+
+  .r { position: relative; border-top: 1px solid var(--line); }
+  .r:last-child { border-bottom: 1px solid var(--line); }
+  .r[hidden] { display: none; }
+  .r[data-show='es'] { --accent: var(--es); }
+  .r[data-show='kds'] { --accent: var(--kds); }
+
+  .r-a {
+    display: flex;
+    align-items: baseline;
+    gap: 1.3rem;
+    padding-block: clamp(0.85rem, 1.9vw, 1.5rem);
+    padding-right: 3.2rem;
+  }
+  .r-n { color: var(--faint); flex: none; width: 2.2rem; }
+  .r-mark { flex: none; }
+
+  .r-t {
+    flex: 1;
+    min-width: 0;
+    font-family: var(--serif);
+    font-size: clamp(1.25rem, 2.9vw, 2.1rem);
+    font-weight: 300;
+    line-height: 1.06;
+    letter-spacing: var(--track-tight);
+    transition: transform var(--d-mid) var(--ease), color var(--d-mid) var(--ease);
+  }
+  .r-m { display: flex; gap: 1.1rem; align-items: baseline; flex: none; }
+  .r-d { color: var(--faint); }
+
+  .r:hover .r-t { transform: translateX(0.5rem); color: var(--accent); }
+  .r:hover .r-n { color: var(--accent); }
+
+  /* Yarım kalmış bölümün ilerlemesi: satırın altındaki ince iz. */
+  .r::after {
+    content: '';
+    position: absolute;
+    left: 0; bottom: -1px;
+    height: 1px;
+    width: var(--played, 0%);
+    background: var(--accent);
+    transition: width var(--d-mid) var(--ease);
+  }
+
+  .r-p {
+    position: absolute;
+    top: 50%; right: 0;
+    transform: translateY(-50%);
+    display: grid; place-items: center;
+    width: 28px; height: 28px;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    color: var(--faint);
+    transition: color var(--d-fast) var(--ease), border-color var(--d-fast) var(--ease);
+  }
+  .r-p:hover { color: var(--accent); border-color: var(--accent); }
+  .r-p .i-pause { display: none; }
+  .r-p.is-current { color: var(--accent); border-color: var(--accent); }
+  .r-p.is-playing .i-play { display: none; }
+  .r-p.is-playing .i-pause { display: block; }
+
+  .rows-more {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.8rem;
+    margin-top: 2rem;
+    font-size: var(--t-small);
+    color: var(--dim);
+    transition: color var(--d-fast) var(--ease);
+  }
+  .rows-more:hover { color: var(--paper); }
+
+  @media (max-width: 640px) {
+    .r-a { flex-wrap: wrap; gap: 0.4rem 1rem; padding-right: 2.6rem; }
+    .r-t { flex-basis: 100%; order: -1; }
+    .r-n { width: auto; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .r:hover .r-t { transform: none; }
+  }
+</style>

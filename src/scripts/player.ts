@@ -626,7 +626,7 @@ class Player {
     navigator.mediaSession.metadata = new MediaMetadata({
       title: t.title,
       artist: t.show === 'es' ? 'Entelektüel Sözlük' : 'Kafamda Deli Sorular',
-      album: 'Düşünce Uzayı',
+      album: 'Entelektüel Sözlük & Kafamda Deli Sorular',
       artwork: t.image ? [{ src: t.image, sizes: '512x512', type: 'image/jpeg' }] : [],
     });
 

@@ -1,9 +1,45 @@
-# Düşünce Uzayı — entelektuelsozluk.com
+# Entelektüel Sözlük & Kafamda Deli Sorular
 
-Entelektüel Sözlük ve Kafamda Deli Sorular arşivini, liste yerine gezilebilir
-bir düşünce haritası olarak sunan site.
+İki podcast'in arşivini tek bir yerde toplayan site.
+Kavramlar hap bilgi hâlinde, sorular uzun sohbetler hâlinde.
 
-**165 bölüm · 229 sayfa · 10 konu kümesi · 22 kişi · 20 oyun**
+**[entelektuelsozluk.com](https://entelektuelsozluk.com)**
+
+165 bölüm · 197 sayfa · 22 kişi · 4 seri
+
+---
+
+## Tasarım
+
+Site tek bir malzeme üzerine kurulu: **kelime**.
+
+Arşiv zaten bir sözlük — kimi bölüm tek bir kelimeden ibaret: *Zaman*, *Kan*,
+*Uyku*, *Kabala*, *Spinoza*. Bu yüzden tasarım kartlar ve ızgaralar yerine
+tipografiyi malzeme olarak kullanıyor: devasa ölçekli serif, neredeyse siyah
+zemin, ve yalnızca iki yayını ayırt etmek için kullanılan iki renk.
+
+Kart yok, rozet yok, kenar çubuğu yok. Yazı, çizgi ve boşluk.
+
+### Hareket
+
+Tek bir `requestAnimationFrame` döngüsü var; her etki oradan besleniyor.
+Ayrı döngüler yerine tek döngü, hem kare bütçesini ölçülebilir kılıyor hem de
+sitenin "tek fizik" hissini veriyor.
+
+| Etki | Ne yapar |
+| --- | --- |
+| Kaydırma hızı → eğilme | Sayfa hızlandığında yazı hafifçe yatar, durunca yerine oturur |
+| İmleç alanı | İmlece yaklaşan kelimeler ondan kaçar |
+| Sürüklenen şerit | Sözlük maddeleri hiç durmadan akar; kaydırma yönü ve hızı akışı değiştirir |
+| Satır / harf açılımı | Başlıklar maskeden satır satır ya da harf harf çıkar |
+| Perde geçişi | Sayfa kararır, yeni sayfa yazısıyla birlikte açılır |
+
+Kaydırma bilinçli olarak **yerel** bırakıldı. Transform tabanlı yumuşak
+kaydırma `position: fixed`'i bozuyor, klavye ve mobil ivmeyi zayıflatıyor.
+Bunun yerine kaydırmanın *hızı* okunup tipografiye aktarılıyor — kinetik his
+korunuyor, erişilebilirlik bozulmuyor.
+
+`prefers-reduced-motion` açıkken tüm hareket durur, hiçbir içerik kaybolmaz.
 
 ---
 
@@ -11,136 +47,113 @@ bir düşünce haritası olarak sunan site.
 
 ```bash
 npm install
-npm run data      # RSS'ten bölümleri çeker, haritayı hesaplar
+npm run data      # RSS'ten bölümleri çeker
 npm run dev       # http://localhost:4321
 ```
 
-Node 20+ gerekir. Bu makinede `~/.local/node` altına kuruldu ve `~/.zshrc`
-içine `PATH` satırı eklendi; yeni bir terminalde `node -v` çalışır.
-
-## Komutlar
+Node 20+ gerekir.
 
 | Komut | Ne yapar |
 | --- | --- |
-| `npm run data` | İki Anchor akışını çeker, normalize eder, konu/kişi/seri çıkarır, galaksi yerleşimini hesaplar |
+| `npm run data` | İki Anchor akışını çeker, normalize eder, konu/kişi/seri çıkarır |
 | `npm run build` | Veriyi tazeler, OG görselini üretir, siteyi derler |
-| `npm run build:offline` | Ağa çıkmadan derler (elde duran veriyle) |
+| `npm run build:offline` | Ağa çıkmadan derler |
 | `npm run preview` | Derlenmiş siteyi 4321 portunda sunar |
-| `npm test` | Gerçek Chromium'da 39 test: rotalar, sahne, oynatıcı, oyunlar, mobil, JS-kapalı |
+| `npm test` | Gerçek Chromium'da rota, oynatıcı, erişilebilirlik ve mobil testleri |
 | `npm run audit` | Kırık bağlantı, meta eksiği, sayfa ağırlığı, sitemap tutarlılığı |
-| `npm run fonts` | Yazı tiplerini yeniden indirir (yalnızca gerekirse) |
 
 Test ve denetim için önce `npm run preview` çalışıyor olmalı.
+
+---
 
 ## Yapı
 
 ```
-scripts/          build öncesi veri işleme
-  fetch-feeds.mjs   RSS → src/data/episodes.json
-  build-graph.mjs   sınıflandırma, kişi/seri tespiti, 3B yerleşim
-  lib/topics.mjs    konu anahtar kelimeleri
-  lib/match.mjs     Türkçe kelime sınırına saygılı eşleştirme
-  lib/people.mjs    konuk ve seri kalıpları
-  make-og.mjs       sosyal paylaşım görseli
-  test-site.mjs     tarayıcı testleri
-  audit.mjs         statik denetim
+scripts/            build öncesi veri işleme
+  fetch-feeds.mjs     RSS → src/data/episodes.json
+  build-graph.mjs     sınıflandırma, kişi ve seri tespiti
+  lib/topics.mjs      konu anahtar kelimeleri
+  lib/match.mjs       Türkçe kelime sınırına saygılı eşleştirme
+  lib/people.mjs      konuk ve seri kalıpları
+  test-site.mjs       tarayıcı testleri
+  audit.mjs           statik denetim
 
 src/
-  data/             üretilen JSON (depoya işlenir — ağ çökse de build çalışır)
-  lib/              veri erişimi, metin yardımcıları, site sabitleri
-  styles/           tokenlar, temel stiller, oyun stilleri
-  components/       nav, footer, oynatıcı, takımyıldız, arama, kartlar
-  scripts/          istemci modülleri (her biri astro:page-load'a bağlanır)
-  games/            oyun motoru, içerik ve katalog
-  pages/            rotalar
+  data/               üretilen JSON (depoya işlenir — ağ çökse de build çalışır)
+  lib/                veri erişimi, metin yardımcıları, site sabitleri
+  styles/             tokenlar ve temel katman
+  components/         gezinme, oynatıcı, alt bilgi, satır listesi
+  scripts/            motion, player, contact, share
+  layouts/            Base
+  pages/              rotalar
 
-functions/api/    Cloudflare Pages Function — iletişim formu
-worker/           zamanlanmış RSS gözcüsü
+server/index.ts     site Worker'ı: statik varlıklar + /api/contact
+worker/             zamanlanmış RSS gözcüsü
 ```
 
-## Nasıl çalışıyor
+### Veri katmanı
 
-**Veri build anında hazırlanır.** `npm run data` iki RSS akışını çeker,
-açıklamaları temizler, başlıklardan konu/kişi/seri çıkarır ve 165 düğümün
-3B koordinatını hesaplar. Tarayıcıya hiçbir hesap düşmez; sahne yalnızca
-hazır koordinatları çizer.
+`npm run data` iki RSS akışını çeker, açıklamaları temizler, başlıklardan konu,
+kişi ve seri çıkarır.
 
-**Harita kodlaması veriye bağlıdır:**
+Türkçe eşleştirme özel dikkat istiyor: düz `includes()` sessizce yanlış
+eşleşiyor. En pahalı örneği — her açıklamada geçen "bu bölümde" ifadesi
+"ölüm" anahtar kelimesini tetikleyip arşivin dörtte birini yanlış kümeye
+sürüklüyordu. `lib/match.mjs` bu yüzden kelime sınırına saygılı: dört harften
+kısa anahtarlar tam, uzun olanlar ön ek eşleşir.
 
-| Görsel kanal | Ne anlatır |
-| --- | --- |
-| Konum (sarmal kol) | Konu kümesi |
-| Merkezden uzaklık | Eskilik — yeni bölümler içeride |
-| Boyut | Bölüm süresi |
-| Renk | Yayın (turuncu ES, yeşil KDS) |
-| Çizgi | Ortak kavram, aynı seri veya aynı kişi |
+Kişi tespiti üç adlandırma kuşağını tanıyor: erken KDS'nin `… with Buğra`
+kalıbı, `GEEK KAFA #3||` biçimli seriler, ve güncel `Demir Demirkan ile …`
+kalıbı.
 
-**Takımyıldız tek kapı değil.** 165 bölüm sayfasının tamamı statik HTML;
-sahne hiç yüklenmeden çalışırlar. Sahnenin tam klavye ve ekran okuyucu
-eşdeğeri her zaman sayfada duruyor.
-
-**Ses sayfa geçişinde kesilmez.** Oynatıcı `transition:persist` ile korunan
-tek kalıcı adadır; gezinirken `<audio>` düğümü yeniden oluşturulmaz.
-
-## Ölçülen değerler
-
-| Ölçüt | Değer |
-| --- | --- |
-| Ana sayfa HTML | 19,8 KB gzip |
-| İlk yük JS | 17,5 KB gzip |
-| CSS (rota başına bölünmüş) | en çok 24,3 KB gzip |
-| three.js | 125 KB — yalnızca `/uzay` ve ana sayfa sahnesi |
-| Oyun motoru | 38 KB — yalnızca oyun rotaları |
-| İç bağlantı | 10.601 denetlendi, kırık yok |
+---
 
 ## Yayına alma
 
-Cloudflare Pages, Git bağlantısıyla:
+Site Cloudflare'de **Worker** olarak yayınlanıyor (Pages değil):
 
-- **Build komutu:** `npm run build`
-- **Çıktı dizini:** `dist`
-- **Node sürümü:** 20 veya üzeri (`NODE_VERSION` değişkeni)
+```bash
+npm run build
+npx wrangler deploy
+```
 
-`public/_redirects` eski adresleri yeni rotalara 301 ile bağlar,
+Alan adı Cloudflare'de "Worker özel alan adı" olarak bağlı. Başka bir Worker'a
+çevirmek gerekirse `PUT /accounts/{acc}/workers/domains` gövdesine
+`override_existing_origin: true` koymak yeterli — bağlama silinmeden atomik
+olarak devredilir, DNS'e dokunulmaz, kesinti olmaz.
+
+`public/_redirects` eski adresleri 301 ile yeni rotalara bağlar,
 `public/_headers` önbellek ve güvenlik başlıklarını ayarlar.
 
 ### RSS otomasyonu
 
 `worker/` altındaki zamanlanmış Worker her gün akışları kontrol eder ve yeni
-bölüm varsa Pages dağıtımını tetikler.
+bölüm varsa dağıtımı tetikler.
 
 ```bash
 cd worker
 npx wrangler kv namespace create STATE     # çıkan id'yi wrangler.toml'a yaz
-npx wrangler secret put DEPLOY_HOOK_URL    # Pages → Builds → Deploy hook adresi
+npx wrangler secret put DEPLOY_HOOK_URL
 npx wrangler deploy
 ```
 
-Elle kontrol: `GET /check` (tetiklemez), `POST /run` (gerekiyorsa tetikler).
+---
 
-## Yapılandırılması gereken iki şey
+## Yapılandırılması gerekenler
 
-Site bunlar olmadan da tam çalışır; yalnızca aşağıdaki iki özellik bekler.
+Site bunlar olmadan da tam çalışır.
 
-**1. İletişim formu.** `RESEND_API_KEY` tanımlanana kadar form kullanıcıya
-dürüstçe "sunucu üzerinden gönderim kapalı" der ve mesajı hazır hâlde
-e-posta istemcisine aktarır. Anahtar girildiğinde doğrudan gönderir.
-Değişkenler `.env.example` dosyasında listeli.
+**İletişim formu.** `RESEND_API_KEY` tanımlanana kadar form kullanıcıya
+dürüstçe "sunucu üzerinden gönderim kapalı" der ve mesajı hazır hâlde e-posta
+istemcisine aktarır. Anahtar girildiğinde doğrudan gönderir.
 
-**2. Ziyaretçi ölçümü.** Analitik henüz bağlı değil. Cloudflare Web
-Analytics (çerezsiz, tek satır) veya GA4 eklenebilir.
+**Ziyaretçi ölçümü.** Henüz bağlı değil.
 
-> Eski sitede bu ikisi yer tutucu değerlerle duruyordu: analitik hiç veri
-> toplamamış, form hiçbir mesajı iletmemiş, bülten kaydı ise hiçbir yere
-> gitmiyordu. Yeni sitede yapılandırılmamış bir özellik çalışıyormuş gibi
-> davranmaz.
+> Yapılandırılmamış bir özellik burada çalışıyormuş gibi davranmaz — sessizce
+> başarısız olmaktansa ne olduğunu söyler.
 
-## Bakım
+---
 
-Yeni bölüm yayınladığınızda hiçbir şey yapmanız gerekmez — Worker akışı
-görür ve site kendini tazeler. Elle tetiklemek isterseniz `npm run build`.
+## Lisans
 
-Konu sınıflandırmasını değiştirmek için `scripts/lib/topics.mjs` içindeki
-anahtar kelimeleri düzenleyip `npm run data` çalıştırın. Eşleştirme kelime
-sınırına saygılıdır: dört harften kısa anahtarlar tam, uzun olanlar ön ek
-eşleşir — bu yüzden ekli biçimleri yazmanız gerekmez.
+Kod MIT. Bölüm içeriği, ses kayıtları ve metinler Mert Can Taşlıyurt'a aittir.

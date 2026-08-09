@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { episodes, nodes, guests, seriesList, topics } from '../lib/data';
+import { episodes, guests, seriesList } from '../lib/data';
 import { clockDuration, trLower } from '../lib/text.mjs';
 
 /**
@@ -10,8 +10,6 @@ import { clockDuration, trLower } from '../lib/text.mjs';
  * indirilir ve tarayıcı tarafından uzun süre önbelleklenir.
  */
 export const GET: APIRoute = () => {
-  const topicOf = new Map(nodes.map((n) => [n.slug, n.topic]));
-
   const rows = [
     ...episodes.map((e) => ({
       t: e.title,
@@ -26,9 +24,6 @@ export const GET: APIRoute = () => {
     })),
     ...seriesList.map((s) => ({
       t: s.title, q: trLower(s.title), u: `/seri/${s.slug}`, k: 'Seri', m: `${s.count} bölüm`,
-    })),
-    ...topics.map((t) => ({
-      t: t.name, q: trLower(`${t.name} ${t.blurb}`), u: `/konu/${t.id}`, k: 'Küme', m: `${t.count} bölüm`,
     })),
   ];
 

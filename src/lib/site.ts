@@ -1,22 +1,25 @@
 export const SITE = {
   url: 'https://entelektuelsozluk.com',
+  /** Site iki yayının adından ibarettir; üstüne bir şemsiye marka yok. */
   name: 'Entelektüel Sözlük & Kafamda Deli Sorular',
-  shortName: 'Düşünce Uzayı',
   author: 'Mert Can Taşlıyurt',
   email: 'entelektuelsozlukpodcast@gmail.com',
   description:
-    'İki podcast, tek arşiv: 165 bölümlük düşünce evreninde gezinin. Felsefeden psikolojiye, bilimden varoluşa.',
+    'Entelektüel Sözlük ve Kafamda Deli Sorular. Kavramlar hap bilgi hâlinde, sorular uzun sohbetler hâlinde.',
   locale: 'tr_TR',
   lang: 'tr',
 } as const;
 
+export const SHOWS = {
+  es: { name: 'Entelektüel Sözlük', short: 'Sözlük', path: '/sozluk' },
+  kds: { name: 'Kafamda Deli Sorular', short: 'Sohbetler', path: '/sohbetler' },
+} as const;
+
 export const NAV = [
-  { href: '/', label: 'Uzay', hint: 'Arşivin haritası' },
-  { href: '/sozluk', label: 'Sözlük', hint: 'Entelektüel Sözlük' },
-  { href: '/sohbetler', label: 'Sohbetler', hint: 'Kafamda Deli Sorular' },
-  { href: '/kesif', label: 'Keşfet', hint: 'Oyunlar ve testler' },
-  { href: '/hakkinda', label: 'Hakkında', hint: 'Mert Can Taşlıyurt' },
-  { href: '/iletisim', label: 'İletişim', hint: 'Bize ulaşın' },
+  { href: '/sozluk', label: 'Sözlük' },
+  { href: '/sohbetler', label: 'Sohbetler' },
+  { href: '/hakkinda', label: 'Hakkında' },
+  { href: '/iletisim', label: 'İletişim' },
 ] as const;
 
 export const SOCIAL = {
@@ -28,11 +31,3 @@ export const SOCIAL = {
   appleKds: 'https://podcasts.apple.com/us/podcast/kafamda-deli-sorular-podcast/id1501863215',
   amazonKds: 'https://www.amazon.com/Kafamda-Deli-Sorular-Podcast/dp/B08JJPTNQM',
 } as const;
-
-/** Ana sayfadaki dinleme platformu kartları. */
-export const PLATFORMS = [
-  { name: 'Spotify', es: SOCIAL.spotifyEs, kds: SOCIAL.spotifyKds },
-  { name: 'Apple Podcasts', es: null, kds: SOCIAL.appleKds },
-  { name: 'YouTube', es: SOCIAL.youtube, kds: SOCIAL.youtube },
-  { name: 'Amazon Music', es: null, kds: SOCIAL.amazonKds },
-] as const;

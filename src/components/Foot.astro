@@ -1,0 +1,105 @@
+---
+import { SITE, SOCIAL, NAV } from '../lib/site';
+import { stats, generatedAt } from '../lib/data';
+import { trDate } from '../lib/text.mjs';
+---
+
+<footer class="foot">
+  <div class="edge">
+    <hr class="rule draw" />
+
+    <div class="foot-top">
+      <p class="foot-word skew">
+        <span class="l1">Entelektüel</span>
+        <span class="l2"><em>Sözlük</em></span>
+      </p>
+      <p class="foot-word foot-word-2 skew">
+        <span class="l1">Kafamda Deli</span>
+        <span class="l2"><em>Sorular</em></span>
+      </p>
+    </div>
+
+    <div class="foot-grid">
+      <nav class="foot-col" aria-label="Alt gezinme">
+        <span class="tag">Gezin</span>
+        {NAV.map((n) => <a href={n.href}><span class="ul">{n.label}</span></a>)}
+      </nav>
+
+      <div class="foot-col">
+        <span class="tag">Dinle</span>
+        <a href={SOCIAL.spotifyEs} target="_blank" rel="noopener noreferrer"><span class="ul">Spotify · Sözlük</span></a>
+        <a href={SOCIAL.spotifyKds} target="_blank" rel="noopener noreferrer"><span class="ul">Spotify · KDS</span></a>
+        <a href={SOCIAL.appleKds} target="_blank" rel="noopener noreferrer"><span class="ul">Apple Podcasts</span></a>
+        <a href={SOCIAL.youtube} target="_blank" rel="noopener noreferrer"><span class="ul">YouTube</span></a>
+      </div>
+
+      <div class="foot-col">
+        <span class="tag">Bağlan</span>
+        <a href={SOCIAL.instagramEs} target="_blank" rel="noopener noreferrer"><span class="ul">Instagram · Sözlük</span></a>
+        <a href={SOCIAL.instagramKds} target="_blank" rel="noopener noreferrer"><span class="ul">Instagram · KDS</span></a>
+        <a href={`mailto:${SITE.email}`}><span class="ul">E-posta</span></a>
+      </div>
+
+      <div class="foot-col foot-num">
+        <span class="tag">Arşiv</span>
+        <span>{stats.total} bölüm</span>
+        <span>{stats.totalHours} saat</span>
+        <span>{stats.firstYear}–{stats.lastYear}</span>
+      </div>
+    </div>
+
+    <div class="foot-base">
+      <span class="tag">© {new Date().getUTCFullYear()} {SITE.author}</span>
+      <span class="tag">Son güncelleme {trDate(generatedAt)}</span>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .foot { padding-top: var(--gap-xl); padding-bottom: 3rem; }
+
+  .foot-top { padding-block: clamp(2.5rem, 7vw, 5rem) clamp(3rem, 8vw, 6rem); }
+  .foot-word {
+    font-family: var(--serif);
+    font-size: var(--t-huge);
+    font-weight: 300;
+    line-height: 0.86;
+    letter-spacing: var(--track-tight);
+  }
+  .foot-word span { display: block; }
+  .foot-word em { font-style: italic; color: var(--es); }
+  .foot-word-2 { text-align: right; margin-top: -0.12em; }
+  .foot-word-2 em { color: var(--kds); }
+  .foot-word .l2 { padding-left: 1.6em; }
+  .foot-word-2 .l2 { padding-left: 0; padding-right: 1.2em; }
+
+  .foot-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 2.4rem 2rem;
+    padding-bottom: clamp(3rem, 8vw, 5rem);
+  }
+  .foot-col { display: grid; gap: 0.55rem; align-content: start; }
+  .foot-col .tag { margin-bottom: 0.4rem; }
+  .foot-col a, .foot-num span:not(.tag) {
+    font-size: var(--t-small);
+    color: var(--dim);
+    transition: color var(--d-fast) var(--ease);
+  }
+  .foot-col a:hover { color: var(--paper); }
+  .foot-num span:not(.tag) { font-variant-numeric: tabular-nums; }
+
+  .foot-base {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    padding-top: 1.4rem;
+    border-top: 1px solid var(--line);
+  }
+
+  @media (max-width: 640px) {
+    .foot-word-2 { text-align: left; }
+    .foot-word .l2, .foot-word-2 .l2 { padding-left: 0.8em; padding-right: 0; }
+  }
+</style>

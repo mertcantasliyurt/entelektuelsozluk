@@ -1,15 +1,12 @@
 ---
 import Base from '../layouts/Base.astro';
-import PageHero from '../components/PageHero.astro';
-import { stats, episodes, byShow, topics, guests, seriesList } from '../lib/data';
+import { stats, episodes, byShow, guests, seriesList, dictionaryEntries } from '../lib/data';
 import { SITE, SOCIAL } from '../lib/site';
-import { trDate } from '../lib/text.mjs';
 
-// Zaman çizelgesi arşivden türetilir; elle yazılmaz, bu yüzden bayatlamaz.
 const sorted = [...episodes].sort((a, b) => a.date.localeCompare(b.date));
-const firstKds = sorted.find((e) => e.show === 'kds');
-const firstEs = sorted.find((e) => e.show === 'es');
-const newest = episodes[0];
+const firstKds = sorted.find((e) => e.show === 'kds')!;
+const firstEs = sorted.find((e) => e.show === 'es')!;
+const dict = dictionaryEntries();
 
 const byYear = new Map<number, number>();
 for (const e of episodes) {
@@ -18,213 +15,100 @@ for (const e of episodes) {
 }
 const years = [...byYear.entries()].sort((a, b) => a[0] - b[0]);
 const peak = Math.max(...years.map(([, n]) => n));
-
-const milestones = [
-  firstKds && { date: firstKds.date, title: 'Kafamda Deli Sorular başladı', note: firstKds.title, slug: firstKds.slug },
-  firstEs && { date: firstEs.date, title: 'Entelektüel Sözlük başladı', note: firstEs.title, slug: firstEs.slug },
-  seriesList.length > 0 && { date: null, title: `${seriesList.length} seri kuruldu`, note: seriesList.map((s) => s.title).join(' · '), slug: null },
-  newest && { date: newest.date, title: 'Son bölüm', note: newest.title, slug: newest.slug },
-].filter(Boolean) as { date: string | null; title: string; note: string; slug: string | null }[];
-
-const schema = {
-  '@context': 'https://schema.org',
-  '@type': 'Person',
-  name: SITE.author,
-  url: `${SITE.url}/hakkinda`,
-  email: SITE.email,
-  jobTitle: 'Podcast yapımcısı',
-  sameAs: [SOCIAL.instagramEs, SOCIAL.instagramKds, SOCIAL.youtube, SOCIAL.spotifyEs, SOCIAL.spotifyKds],
-};
 ---
 
 <Base
   title="Hakkında"
-  description={`${SITE.author} — Entelektüel Sözlük ve Kafamda Deli Sorular'ın kurucusu. ${stats.total} bölüm, ${stats.totalHours} saat.`}
-  schema={schema}
+  description={`${SITE.author} — Entelektüel Sözlük ve Kafamda Deli Sorular. ${stats.total} bölüm, ${stats.totalHours} saat.`}
+  schema={{
+    '@context': 'https://schema.org', '@type': 'Person',
+    name: SITE.author, url: `${SITE.url}/hakkinda`, email: SITE.email,
+    jobTitle: 'Podcast yapımcısı',
+    sameAs: [SOCIAL.instagramEs, SOCIAL.instagramKds, SOCIAL.youtube, SOCIAL.spotifyEs, SOCIAL.spotifyKds],
+  }}
 >
-  <PageHero
-    eyebrow="Hakkında"
-    title="Mert Can Taşlıyurt"
-    lede="Bir sözlük ve bir sohbet programı. Biri kavramları kısaltıyor, öteki soruları uzatıyor — ikisi de aynı merakın peşinde."
-    facts={[
-      { n: stats.total, label: 'Bölüm' },
-      { n: stats.totalHours, label: 'Saat' },
-      { n: stats.guests, label: 'Kişi' },
-      { n: `${stats.firstYear}–${stats.lastYear}`, label: 'Yıl' },
-    ]}
-  />
+  <header class="hero edge">
+    <p class="tag tag-line rise">Hakkında</p>
+    <h1 class="hero-h" data-split="char">Mert Can Taşlıyurt</h1>
+    <p class="hero-p rise measure" style="--delay:420ms">
+      Biri kavramları kısaltıyor, öteki soruları uzatıyor. İkisi de aynı merakın peşinde.
+    </p>
+  </header>
 
-  <section class="section wrap about-grid">
-    <div class="prose">
+  <section class="band-tight edge">
+    <div class="prose rise">
       <p>
-        <strong>Kafamda Deli Sorular</strong> {new Date(firstKds!.date).getUTCFullYear()} yılında,
+        <strong>Kafamda Deli Sorular</strong> {new Date(firstKds.date).getUTCFullYear()} yılında,
         aklına takılan soruları arkadaşlarıyla konuşmakla başladı. Zamanla masaya konuklar oturdu:
         yazarlar, ekonomistler, psikologlar, doğa gözlemcileri. Bugün {byShow('kds').length} bölüm
         ve {guests.length} isim var.
       </p>
       <p>
-        <strong>Entelektüel Sözlük</strong> {new Date(firstEs!.date).getUTCFullYear()}'te farklı bir
+        <strong>Entelektüel Sözlük</strong> {new Date(firstEs.date).getUTCFullYear()}'te farklı bir
         soruyla doğdu: bir kavramı üç dakikada, kaybetmeden anlatabilir miyiz? Sonuç bir sözlük oldu —
         kimi bölüm tek bir kelime: <em>Zaman</em>, <em>Kan</em>, <em>Uyku</em>, <em>Kabala</em>.
         Zamanla maddeler uzadı, denemelere dönüştü.
       </p>
       <p>
-        Bu site ikisini tek bir arşivde topluyor. Bölümler bir liste değil, konuya ve zamana göre
-        yerleşmiş bir harita olarak duruyor — çünkü sözlük baştan sona okunmaz, içinde gezinilir.
+        Bu site ikisini bir arada tutuyor. {dict.length} madde başı, {seriesList.length} seri,
+        {stats.totalHours} saat kayıt.
       </p>
     </div>
-
-    <aside class="about-side">
-      <h2 class="side-h">Bağlantılar</h2>
-      <ul class="side-links">
-        <li><a href={SOCIAL.spotifyEs} target="_blank" rel="noopener noreferrer">Spotify · Sözlük</a></li>
-        <li><a href={SOCIAL.spotifyKds} target="_blank" rel="noopener noreferrer">Spotify · KDS</a></li>
-        <li><a href={SOCIAL.appleKds} target="_blank" rel="noopener noreferrer">Apple Podcasts</a></li>
-        <li><a href={SOCIAL.youtube} target="_blank" rel="noopener noreferrer">YouTube</a></li>
-        <li><a href={SOCIAL.instagramEs} target="_blank" rel="noopener noreferrer">Instagram · ES</a></li>
-        <li><a href={SOCIAL.instagramKds} target="_blank" rel="noopener noreferrer">Instagram · KDS</a></li>
-        <li><a href={`mailto:${SITE.email}`}>{SITE.email}</a></li>
-      </ul>
-    </aside>
   </section>
 
-  <!-- ── Yıllara göre üretim ── -->
-  <section class="section wrap" aria-labelledby="years-h">
-    <div class="sec-head">
-      <h2 id="years-h">Yıllara göre</h2>
-      <p class="sec-note">Arşivin ritmi. Sayılar RSS akışından her yayına almada yeniden hesaplanır.</p>
-    </div>
-
-    <ul class="years" data-stagger>
+  <section class="band-tight edge" aria-labelledby="yil-h">
+    <h2 id="yil-h" class="tag tag-line rise">Yıllara göre</h2>
+    <ul class="years">
       {years.map(([y, n], i) => (
-        <li class="year reveal" style={`--reveal-delay:${i * 60}ms`}>
-          <span class="y-label mono">{y}</span>
-          <span class="y-bar"><span class="y-fill" style={`--h:${Math.round((n / peak) * 100)}%`}></span></span>
-          <span class="y-n mono">{n}</span>
+        <li class="yr">
+          <span class="yr-bar draw" style={`--w:${Math.round((n / peak) * 100)}%;--delay:${i * 70}ms`}></span>
+          <span class="tag yr-y">{y}</span>
+          <span class="tag yr-n">{n}</span>
         </li>
       ))}
     </ul>
   </section>
 
-  <!-- ── Kilometre taşları ── -->
-  <section class="section wrap" aria-labelledby="ms-h">
-    <div class="sec-head"><h2 id="ms-h">Dönüm noktaları</h2></div>
-    <ol class="ms" data-stagger>
-      {milestones.map((m, i) => (
-        <li class="ms-item reveal" style={`--reveal-delay:${i * 70}ms`}>
-          <span class="ms-dot" aria-hidden="true"></span>
-          <span class="ms-body">
-            <span class="mono ms-date">{m.date ? trDate(m.date) : '—'}</span>
-            <strong class="ms-title">{m.title}</strong>
-            {m.slug
-              ? <a class="ms-note link" href={`/bolum/${m.slug}`}>{m.note}</a>
-              : <span class="ms-note">{m.note}</span>}
-          </span>
-        </li>
-      ))}
-    </ol>
-  </section>
-
-  <!-- ── Kümeler özeti ── -->
-  <section class="section wrap" aria-labelledby="tp-h">
-    <div class="sec-head"><h2 id="tp-h">Arşiv neyden oluşuyor</h2></div>
-    <ul class="tbars">
-      {[...topics].sort((a, b) => b.count - a.count).map((t) => (
-        <li>
-          <a href={`/konu/${t.id}`}>
-            <span class="tb-name">{t.name}</span>
-            <span class="tb-track"><span class="tb-fill" style={`--w:${Math.round((t.count / stats.total) * 100 * 3)}%`}></span></span>
-            <span class="tb-n mono">{t.count}</span>
-          </a>
-        </li>
-      ))}
+  <section class="band edge" aria-labelledby="bag-h">
+    <h2 id="bag-h" class="tag tag-line rise">Bağlantılar</h2>
+    <ul class="links">
+      <li><a href={SOCIAL.spotifyEs} target="_blank" rel="noopener noreferrer"><span class="ul">Spotify · Entelektüel Sözlük</span></a></li>
+      <li><a href={SOCIAL.spotifyKds} target="_blank" rel="noopener noreferrer"><span class="ul">Spotify · Kafamda Deli Sorular</span></a></li>
+      <li><a href={SOCIAL.appleKds} target="_blank" rel="noopener noreferrer"><span class="ul">Apple Podcasts</span></a></li>
+      <li><a href={SOCIAL.youtube} target="_blank" rel="noopener noreferrer"><span class="ul">YouTube</span></a></li>
+      <li><a href={SOCIAL.instagramEs} target="_blank" rel="noopener noreferrer"><span class="ul">Instagram · Sözlük</span></a></li>
+      <li><a href={SOCIAL.instagramKds} target="_blank" rel="noopener noreferrer"><span class="ul">Instagram · KDS</span></a></li>
+      <li><a href={`mailto:${SITE.email}`}><span class="ul">{SITE.email}</span></a></li>
     </ul>
   </section>
 </Base>
 
 <style>
-  .about-grid { display: grid; grid-template-columns: minmax(0, 1fr) 15rem; gap: clamp(1.5rem, 5vw, 4rem); align-items: start; }
-  .prose { max-width: min(var(--measure), 100%); display: grid; gap: 1.2rem; color: var(--text-2); }
-  .prose p { font-size: 1.05rem; line-height: 1.75; }
-  .prose strong { color: var(--text); font-weight: 600; }
-  .prose em { color: var(--es-2); font-style: italic; }
+  .hero {
+    min-height: 62vh;
+    display: flex; flex-direction: column; justify-content: center;
+    gap: clamp(1.3rem, 3vw, 2.2rem);
+    padding-block: 9rem 3rem;
+  }
+  .hero-h {
+    font-family: var(--serif);
+    font-size: clamp(2.4rem, 9vw, 7rem);
+    font-weight: 300; line-height: 0.88;
+    letter-spacing: var(--track-tight);
+  }
+  .hero-p { color: var(--dim); }
 
-  .side-h, .sec-note { font-size: var(--fs-sm); }
-  .side-h {
-    font-family: var(--font-mono); font-size: var(--fs-micro); font-weight: 400;
-    letter-spacing: var(--track-mono); text-transform: uppercase; color: var(--text-3);
-    margin-bottom: 0.8rem;
+  .years { list-style: none; margin: 2rem 0 0; padding: 0; display: grid; gap: 0.55rem; max-width: 44rem; }
+  .yr { display: grid; grid-template-columns: 3.4rem 1fr 2.4rem; align-items: center; gap: 1rem; }
+  .yr-y { order: -1; color: var(--dim); }
+  .yr-bar {
+    height: 1px; background: var(--es);
+    width: var(--w); max-width: 100%;
+    transform-origin: left;
   }
-  .side-links { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.45rem; }
-  .side-links a { font-size: var(--fs-sm); color: var(--text-2); transition: color var(--t-fast) var(--ease); }
-  .side-links a:hover { color: var(--es-2); }
+  .yr-n { text-align: right; color: var(--faint); font-variant-numeric: tabular-nums; }
 
-  .sec-head { margin-bottom: 1.8rem; max-width: 44rem; }
-  .sec-note { color: var(--text-3); margin-top: 0.45rem; }
-
-  /* ── Yıl çubukları ── */
-  .years { list-style: none; margin: 0; padding: 0; display: flex; gap: clamp(0.4rem, 1.6vw, 1.2rem); align-items: flex-end; height: 190px; }
-  .year { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; height: 100%; justify-content: flex-end; }
-  .y-bar { width: 100%; max-width: 62px; flex: 1; display: flex; align-items: flex-end; }
-  .y-fill {
-    width: 100%;
-    height: var(--h);
-    background: linear-gradient(180deg, var(--es), var(--es-3));
-    border-radius: var(--r-xs) var(--r-xs) 0 0;
-    transform-origin: bottom;
-    transform: scaleY(0);
-    transition: transform 900ms var(--ease);
-    transition-delay: inherit;
-  }
-  .year.in .y-fill { transform: scaleY(1); }
-  .y-label, .y-n { font-size: var(--fs-micro); color: var(--text-3); }
-  .y-n { color: var(--text-2); }
-
-  /* ── Dönüm noktaları ── */
-  .ms { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; max-width: 46rem; }
-  .ms-item { display: flex; gap: 1.1rem; padding-bottom: 1.6rem; position: relative; }
-  .ms-item::before {
-    content: ''; position: absolute; left: 5px; top: 14px; bottom: 0;
-    width: 1px; background: var(--line-2);
-  }
-  .ms-item:last-child::before { display: none; }
-  .ms-dot {
-    width: 11px; height: 11px; border-radius: 50%;
-    background: var(--void); border: 2px solid var(--es);
-    flex: none; margin-top: 5px; position: relative; z-index: 1;
-  }
-  .ms-body { display: grid; gap: 0.2rem; }
-  .ms-date { font-size: var(--fs-micro); color: var(--text-4); }
-  .ms-title { font-size: 1.05rem; font-weight: 600; }
-  .ms-note { font-size: var(--fs-sm); color: var(--text-3); }
-
-  /* ── Küme çubukları ── */
-  .tbars { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.2rem; max-width: 44rem; }
-  .tbars a {
-    display: grid;
-    grid-template-columns: 9rem 1fr 2.5rem;
-    align-items: center;
-    gap: 1rem;
-    padding: 0.5rem 0.5rem;
-    border-radius: var(--r-sm);
-    transition: background var(--t-fast) var(--ease);
-  }
-  .tbars a:hover { background: var(--ink-2); }
-  .tb-name { font-size: var(--fs-sm); }
-  .tbars a:hover .tb-name { color: var(--es-2); }
-  .tb-track { height: 5px; background: var(--line); border-radius: var(--r-full); overflow: hidden; }
-  .tb-fill { display: block; height: 100%; width: var(--w); max-width: 100%; background: var(--es); border-radius: var(--r-full); }
-  .tb-n { font-size: var(--fs-micro); color: var(--text-3); text-align: right; }
-
-  @media (max-width: 860px) {
-    .about-grid { grid-template-columns: minmax(0, 1fr); }
-  }
-  @media (max-width: 520px) {
-    .years { height: 150px; }
-    .y-label { writing-mode: vertical-rl; }
-    .tbars a { grid-template-columns: 6.5rem 1fr 2rem; gap: 0.6rem; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .y-fill { transform: scaleY(1); transition: none; }
-  }
+  .links { list-style: none; margin: 2rem 0 0; padding: 0; display: grid; gap: 0.7rem; }
+  .links a { font-size: clamp(1.05rem, 1.7vw, 1.35rem); color: var(--dim); transition: color var(--d-fast) var(--ease); }
+  .links a:hover { color: var(--paper); }
 </style>

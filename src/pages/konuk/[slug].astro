@@ -1,7 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
-import PageHero from '../../components/PageHero.astro';
-import EpisodeList from '../../components/EpisodeList.astro';
+import Rows from '../../components/Rows.astro';
 import { guests, episodesByPerson } from '../../lib/data';
 import { SITE } from '../../lib/site';
 
@@ -12,45 +11,67 @@ export function getStaticPaths() {
 const { person } = Astro.props;
 const eps = episodesByPerson(person.slug);
 const hours = Math.round(eps.reduce((a, e) => a + e.durationSec, 0) / 3600);
-const roleLabel = person.role === 'es-sunucu' ? 'Düzenli ses' : 'Konuk';
+const role = person.role === 'es-sunucu' ? 'Düzenli ses' : 'Konuk';
 const span = eps.length
   ? `${new Date(eps[eps.length - 1].date).getUTCFullYear()}–${new Date(eps[0].date).getUTCFullYear()}`
   : '';
-
-const schema = {
-  '@context': 'https://schema.org',
-  '@type': 'Person',
-  name: person.name,
-  url: `${SITE.url}/konuk/${person.slug}`,
-};
 ---
 
 <Base
   title={person.name}
-  description={`${person.name} — Kafamda Deli Sorular'da ${eps.length} bölümde yer aldı.`}
+  description={`${person.name} — Kafamda Deli Sorular'da ${eps.length} bölüm.`}
   show="kds"
-  schema={schema}
+  schema={{ '@context': 'https://schema.org', '@type': 'Person', name: person.name, url: `${SITE.url}/konuk/${person.slug}` }}
 >
-  <PageHero
-    eyebrow={roleLabel}
-    title={person.name}
-    lede={`Kafamda Deli Sorular'da ${eps.length} bölümde yer aldı.`}
-    facts={[
-      { n: eps.length, label: 'Bölüm' },
-      { n: `${hours} sa`, label: 'Süre' },
-      ...(span ? [{ n: span, label: 'Dönem' }] : []),
-    ]}
-  />
+  <header class="hero edge">
+    <p class="tag tag-line rise"><span class="mark"></span>{role}</p>
+    <h1 class="hero-h" data-split="char">{person.name}</h1>
+    <p class="hero-p rise measure" style="--delay:360ms">
+      Kafamda Deli Sorular'da {eps.length} bölümde yer aldı{span ? `, ${span} arasında` : ''}.
+    </p>
+    <dl class="facts rise" style="--delay:460ms">
+      <div><dt class="tag">Bölüm</dt><dd>{eps.length}</dd></div>
+      <div><dt class="tag">Saat</dt><dd>{hours}</dd></div>
+    </dl>
+  </header>
 
-  <section class="section wrap">
-    <div class="person-actions">
-      <button class="btn btn-primary" data-play-all>Hepsini sırayla çal</button>
-      <a class="btn btn-ghost" href="/sohbetler">Tüm konuklar</a>
+  <section class="band edge" data-playlist>
+    <div class="head">
+      <button class="head-play" data-play-all><span class="ul">Hepsini sırayla çal</span></button>
+      <a class="head-link" href="/sohbetler"><span class="ul">Tüm konuklar</span></a>
     </div>
-    <EpisodeList episodes={eps} showBadge={false} pageSize={30} />
+    <Rows episodes={eps} chunk={30} />
   </section>
 </Base>
 
 <style>
-  .person-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 1.8rem; }
+  .hero {
+    min-height: 62vh;
+    display: flex; flex-direction: column; justify-content: center;
+    gap: clamp(1.3rem, 3vw, 2.2rem);
+    padding-block: 9rem 3rem;
+  }
+  .hero-h {
+    font-family: var(--serif);
+    font-size: clamp(2.6rem, 10vw, 8rem);
+    font-weight: 300; line-height: 0.86;
+    letter-spacing: var(--track-tight);
+    color: var(--accent);
+  }
+  .hero-p { color: var(--dim); }
+  .facts { display: flex; gap: clamp(1.8rem, 5vw, 4rem); margin: 0; flex-wrap: wrap; }
+  .facts div { display: flex; flex-direction: column-reverse; gap: 0.3rem; }
+  .facts dd {
+    margin: 0; font-family: var(--serif);
+    font-size: clamp(1.9rem, 4vw, 3rem);
+    font-weight: 300; line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .head {
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: 1rem; flex-wrap: wrap;
+    margin-bottom: clamp(1.6rem, 3.5vw, 2.6rem);
+  }
+  .head-play, .head-link { font-size: var(--t-small); color: var(--dim); transition: color var(--d-fast) var(--ease); }
+  .head-play:hover, .head-link:hover { color: var(--paper); }
 </style>
