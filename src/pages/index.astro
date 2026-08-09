@@ -1,0 +1,376 @@
+---
+import Base from '../layouts/Base.astro';
+import Constellation from '../components/Constellation.astro';
+import EpisodeCard from '../components/EpisodeCard.astro';
+import { latest, stats, topics, getShow, byShow, seriesList, guests, dictionaryEntries } from '../lib/data';
+import { GAMES } from '../games/catalog';
+import { SITE } from '../lib/site';
+
+const recent = latest(6);
+const es = getShow('es')!;
+const kds = getShow('kds')!;
+const dictCount = dictionaryEntries().length;
+const topTopics = [...topics].sort((a, b) => b.count - a.count);
+
+const schema = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: SITE.name,
+    url: SITE.url,
+    description: SITE.description,
+    author: { '@type': 'Person', name: SITE.author },
+    potentialAction: {
+      '@type': 'SearchAction',
+      target: `${SITE.url}/uzay?ara={search_term_string}`,
+      'query-input': 'required name=search_term_string',
+    },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'PodcastSeries',
+    name: es.name,
+    url: `${SITE.url}/sozluk`,
+    description: es.description,
+    webFeed: es.feed,
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'PodcastSeries',
+    name: kds.name,
+    url: `${SITE.url}/sohbetler`,
+    description: kds.description,
+    webFeed: kds.feed,
+  },
+];
+---
+
+<Base title="Düşünce Uzayı" description={SITE.description} schema={schema}>
+  <!-- ── Hero: sahne + üzerine yazı ─────────────────────── -->
+  <section class="hero">
+    <Constellation mode="hero" />
+
+    <div class="hero-overlay">
+      <div class="wrap">
+        <p class="eyebrow hero-eyebrow">İki podcast · tek arşiv</p>
+        <h1 class="hero-title">
+          <span class="ht-line">Düşünce</span>
+          <span class="ht-line ht-em">Uzayı</span>
+        </h1>
+        <p class="hero-lede">
+          {stats.total} bölüm bir liste değil, gezilebilir bir harita.
+          Her yıldız bir bölüm; yeri, boyu ve rengi neyle ilgili olduğunu söylüyor.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="/uzay">Uzayda gezin</a>
+          <a class="btn btn-ghost" href="/sozluk">Sözlüğe bak</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="hero-scrim" aria-hidden="true"></div>
+  </section>
+
+  <!-- ── Künye şeridi ────────────────────────────────────── -->
+  <section class="strip" aria-label="Arşiv künyesi">
+    <div class="wrap strip-in">
+      <dl>
+        <div><dt>Bölüm</dt><dd>{stats.total}</dd></div>
+        <div><dt>Saat</dt><dd>{stats.totalHours}</dd></div>
+        <div><dt>Küme</dt><dd>{stats.topics}</dd></div>
+        <div><dt>Kişi</dt><dd>{stats.guests}</dd></div>
+        <div><dt>Yıl</dt><dd>{stats.firstYear}–{stats.lastYear}</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <!-- ── Manifesto ───────────────────────────────────────── -->
+  <section class="section wrap manifesto" data-stagger>
+    <p class="eyebrow reveal">Neden harita</p>
+    <p class="manifesto-text reveal" data-split>
+      Bir sözlük baştan sona okunmaz; içinde gezinilir. Entelektüel Sözlük'ün
+      {dictCount} madde başı ve Kafamda Deli Sorular'ın uzun sohbetleri aynı evrenin
+      iki hâli — biri kısa ve yoğun, öteki geniş ve yavaş.
+    </p>
+    <p class="manifesto-sub reveal">
+      Bu yüzden arşiv bir kart listesi değil. Konuya, zamana ve süreye göre yerleşmiş
+      bir gökyüzü; aradığınızı bilmeden de bulabileceğiniz bir yer.
+    </p>
+  </section>
+
+  <!-- ── İki yayın ───────────────────────────────────────── -->
+  <section class="section wrap shows" aria-labelledby="shows-h" data-stagger>
+    <h2 id="shows-h" class="sr-only">Yayınlar</h2>
+
+    <a class="show-card show-es reveal" href="/sozluk" data-show="es">
+      <span class="sc-mark" aria-hidden="true"></span>
+      <span class="mono sc-kicker">Entelektüel Sözlük</span>
+      <span class="sc-h">Kavramlar,<br />hap bilgi hâlinde</span>
+      <span class="sc-p">{es.tagline}</span>
+      <span class="sc-meta mono">{byShow('es').length} bölüm · {dictCount} madde başı</span>
+      <span class="sc-go">Sözlüğe git →</span>
+    </a>
+
+    <a class="show-card show-kds reveal" href="/sohbetler" data-show="kds">
+      <span class="sc-mark" aria-hidden="true"></span>
+      <span class="mono sc-kicker">Kafamda Deli Sorular</span>
+      <span class="sc-h">Uzun sohbetler,<br />gerçek insanlar</span>
+      <span class="sc-p">{kds.tagline}</span>
+      <span class="sc-meta mono">{byShow('kds').length} bölüm · {guests.length} kişi · {seriesList.length} seri</span>
+      <span class="sc-go">Sohbetlere git →</span>
+    </a>
+  </section>
+
+  <!-- ── Son bölümler ────────────────────────────────────── -->
+  <section class="section wrap" aria-labelledby="recent-h" data-playlist data-stagger>
+    <div class="sec-head">
+      <h2 id="recent-h">Son bölümler</h2>
+      <a class="sec-link" href="/uzay">Hepsini haritada gör →</a>
+    </div>
+    <div class="recent-grid">
+      {recent.map((ep, i) => <EpisodeCard ep={ep} index={i} reveal />)}
+    </div>
+  </section>
+
+  <!-- ── Kümeler ─────────────────────────────────────────── -->
+  <section class="section wrap" aria-labelledby="topics-h" data-stagger>
+    <div class="sec-head">
+      <h2 id="topics-h">Kümeler</h2>
+      <p class="sec-note">Arşiv {topics.length} konu koluna ayrılıyor. Her biri uzayda ayrı bir sarmal.</p>
+    </div>
+    <div class="topic-grid">
+      {topTopics.map((t, i) => (
+        <a class="topic-card reveal" href={`/konu/${t.id}`} style={`--reveal-delay:${i * 45}ms`}>
+          <span class="tc-n mono">{t.count}</span>
+          <span class="tc-name">{t.name}</span>
+          <span class="tc-blurb">{t.blurb}</span>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <!-- ── Keşfet ──────────────────────────────────────────── -->
+  <section class="section wrap" aria-labelledby="play-h">
+    <a class="play-cta reveal" href="/kesif" aria-labelledby="play-h">
+      <div class="pc-text">
+        <p class="eyebrow">Keşfet</p>
+        <h2 id="play-h">Aklını sına</h2>
+        <p class="pc-p">
+          Felsefi kişilik testi, kavram bulmacası, alıntı tahmini ve daha fazlası —
+          arşivin yanında {GAMES.length} oyun.
+        </p>
+        <span class="pc-go">Oyunlara git →</span>
+      </div>
+      <div class="pc-orbs" aria-hidden="true">
+        <span></span><span></span><span></span>
+      </div>
+    </a>
+  </section>
+</Base>
+
+<style>
+  /* ── Hero ── */
+  .hero { position: relative; }
+  .hero-overlay {
+    position: absolute;
+    inset: auto 0 0 0;
+    z-index: 2;
+    padding-bottom: clamp(5.5rem, 12vh, 8rem);
+    pointer-events: none;
+  }
+  .hero-overlay .wrap > * { pointer-events: auto; }
+  /* İki perde: soldan yatay (yazı için), alttan dikey (bölüm geçişi için).
+     Yıldızlar sağda serbest kalırken başlık her zaman okunur durumda olur. */
+  .hero-scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background:
+      linear-gradient(95deg,
+        var(--void) 0%,
+        color-mix(in srgb, var(--void) 92%, transparent) 30%,
+        color-mix(in srgb, var(--void) 55%, transparent) 52%,
+        transparent 72%),
+      linear-gradient(180deg, transparent 45%, color-mix(in srgb, var(--void) 80%, transparent) 78%, var(--void) 100%);
+    pointer-events: none;
+  }
+  @media (max-width: 900px) {
+    .hero-scrim {
+      background: linear-gradient(180deg,
+        color-mix(in srgb, var(--void) 45%, transparent) 0%,
+        color-mix(in srgb, var(--void) 82%, transparent) 46%,
+        var(--void) 88%);
+    }
+  }
+
+  .hero-eyebrow { margin-bottom: 0.9rem; }
+  .hero-title {
+    font-size: var(--fs-mega);
+    line-height: 0.92;
+    letter-spacing: -0.03em;
+    font-weight: 500;
+    margin-bottom: 1.1rem;
+  }
+  .ht-line { display: block; }
+  .ht-em { font-style: italic; color: var(--es-2); }
+
+  .hero-lede {
+    max-width: 34rem;
+    font-size: clamp(0.98rem, 1.4vw, 1.14rem);
+    line-height: 1.6;
+    color: var(--text-2);
+    font-weight: 300;
+    margin-bottom: 1.6rem;
+  }
+  .hero-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+
+  /* ── Künye şeridi ── */
+  .strip { border-block: 1px solid var(--line); background: var(--ink); }
+  .strip dl {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    margin: 0;
+    padding-block: 1.4rem;
+    flex-wrap: wrap;
+  }
+  .strip div { display: flex; flex-direction: column-reverse; gap: 0.15rem; }
+  .strip dt {
+    font-family: var(--font-mono);
+    font-size: var(--fs-micro);
+    letter-spacing: var(--track-mono);
+    text-transform: uppercase;
+    color: var(--text-3);
+  }
+  .strip dd {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 3vw, 2.2rem);
+    font-weight: 500;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ── Manifesto ── */
+  .manifesto { max-width: 58rem; }
+  .manifesto-text {
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 3.4vw, 2.6rem);
+    line-height: 1.24;
+    font-weight: 400;
+    letter-spacing: -0.012em;
+    margin-block: 1.2rem 1.4rem;
+  }
+  .manifesto-sub { color: var(--text-2); max-width: 42rem; font-weight: 300; }
+
+  /* ── Yayın kartları ── */
+  .shows { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .show-card {
+    position: relative;
+    display: grid;
+    gap: 0.55rem;
+    padding: clamp(1.4rem, 3vw, 2.4rem);
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    background: var(--ink-2);
+    overflow: hidden;
+    transition: border-color var(--t-mid) var(--ease), background var(--t-mid) var(--ease),
+                transform var(--t-mid) var(--ease);
+  }
+  .show-card:hover { border-color: var(--accent-line); background: var(--ink-3); transform: translateY(-3px); }
+
+  .sc-mark {
+    position: absolute;
+    top: -30%; right: -12%;
+    width: 55%; aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--accent-soft), transparent 68%);
+    transition: transform var(--t-slow) var(--ease);
+  }
+  .show-card:hover .sc-mark { transform: scale(1.18); }
+
+  .sc-kicker { font-size: var(--fs-micro); letter-spacing: var(--track-mono); text-transform: uppercase; color: var(--accent-2); }
+  .sc-h {
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 2.8vw, 2.2rem);
+    line-height: 1.14;
+    font-weight: 500;
+    letter-spacing: -0.015em;
+  }
+  .sc-p { font-size: var(--fs-sm); color: var(--text-2); line-height: 1.55; max-width: 26rem; }
+  .sc-meta { font-size: var(--fs-micro); color: var(--text-4); }
+  .sc-go { font-size: var(--fs-sm); font-weight: 600; color: var(--accent-2); margin-top: 0.5rem; }
+
+  /* ── Bölüm listesi ── */
+  .sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.6rem; }
+  .sec-head h2 { font-size: var(--fs-h2); }
+  .sec-note { font-size: var(--fs-sm); color: var(--text-3); max-width: 34rem; }
+  .sec-link { font-size: var(--fs-sm); color: var(--text-2); transition: color var(--t-fast) var(--ease); }
+  .sec-link:hover { color: var(--es-2); }
+
+  .recent-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(228px, 1fr)); gap: 1rem; }
+
+  /* ── Küme kartları ── */
+  .topic-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 0.7rem; }
+  .topic-card {
+    display: grid;
+    gap: 0.3rem;
+    padding: 1.1rem;
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: var(--ink-2);
+    transition: border-color var(--t-mid) var(--ease), background var(--t-mid) var(--ease), transform var(--t-mid) var(--ease);
+  }
+  .topic-card:hover { border-color: var(--es-line); background: var(--ink-3); transform: translateY(-2px); }
+  .tc-n { font-size: var(--fs-micro); color: var(--text-4); }
+  .tc-name { font-family: var(--font-display); font-size: 1.35rem; font-weight: 500; }
+  .topic-card:hover .tc-name { color: var(--es-2); }
+  .tc-blurb { font-size: var(--fs-xs); color: var(--text-3); line-height: 1.5; }
+
+  /* ── Keşfet çağrısı ── */
+  .play-cta {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2rem;
+    padding: clamp(1.8rem, 4vw, 3.2rem);
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    background: linear-gradient(120deg, var(--ink-2), var(--ink));
+    overflow: hidden;
+    transition: border-color var(--t-mid) var(--ease);
+  }
+  .play-cta:hover { border-color: var(--kds-line); }
+  .pc-text { display: grid; gap: 0.55rem; max-width: 34rem; }
+  .pc-text h2 { font-size: clamp(1.7rem, 3.4vw, 2.6rem); }
+  .pc-p { font-size: var(--fs-sm); color: var(--text-2); line-height: 1.6; }
+  .pc-go { font-size: var(--fs-sm); font-weight: 600; color: var(--kds-2); margin-top: 0.4rem; }
+
+  .pc-orbs { position: relative; width: 160px; height: 130px; flex: none; }
+  .pc-orbs span {
+    position: absolute;
+    border-radius: 50%;
+    transition: transform var(--t-slow) var(--ease);
+  }
+  .pc-orbs span:nth-child(1) { width: 62px; height: 62px; background: var(--kds-soft); border: 1px solid var(--kds-line); top: 8px; left: 6px; }
+  .pc-orbs span:nth-child(2) { width: 40px; height: 40px; background: var(--es-soft); border: 1px solid var(--es-line); bottom: 14px; left: 54px; }
+  .pc-orbs span:nth-child(3) { width: 26px; height: 26px; background: var(--kds); top: 34px; right: 18px; box-shadow: 0 0 22px var(--kds-glow); }
+  .play-cta:hover .pc-orbs span:nth-child(1) { transform: translate(-6px, -4px); }
+  .play-cta:hover .pc-orbs span:nth-child(2) { transform: translate(5px, 6px); }
+  .play-cta:hover .pc-orbs span:nth-child(3) { transform: translate(-4px, 8px) scale(1.1); }
+
+  @media (max-width: 860px) {
+    .shows { grid-template-columns: 1fr; }
+    .pc-orbs { display: none; }
+  }
+  @media (max-width: 520px) {
+    .strip dl { gap: 1rem 1.6rem; }
+    .recent-grid, .topic-grid { grid-template-columns: 1fr; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .show-card:hover, .topic-card:hover { transform: none; }
+    .show-card:hover .sc-mark, .play-cta:hover .pc-orbs span { transform: none; }
+  }
+</style>

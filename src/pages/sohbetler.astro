@@ -1,0 +1,161 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import EpisodeList from '../components/EpisodeList.astro';
+import { byShow, getShow, guests, seriesList, episodesBySeries } from '../lib/data';
+import { SITE } from '../lib/site';
+
+const show = getShow('kds')!;
+const eps = byShow('kds');
+const hours = Math.round(eps.reduce((a, e) => a + e.durationSec, 0) / 3600);
+
+const people = guests.filter((g) => g.count >= 1);
+const hosts = people.filter((g) => g.role === 'es-sunucu');
+const visitors = people.filter((g) => g.role === 'konuk');
+
+const schema = {
+  '@context': 'https://schema.org',
+  '@type': 'PodcastSeries',
+  name: show.name,
+  description: show.description,
+  url: `${SITE.url}/sohbetler`,
+  image: show.image,
+  webFeed: show.feed,
+  author: { '@type': 'Person', name: SITE.author },
+};
+---
+
+<Base title="Kafamda Deli Sorular" description={show.description} show="kds" image={show.image} schema={schema}>
+  <PageHero
+    eyebrow="Yayın"
+    title="Kafamda Deli Sorular"
+    lede={show.tagline}
+    facts={[
+      { n: eps.length, label: 'Bölüm' },
+      { n: people.length, label: 'Kişi' },
+      { n: `${hours} sa`, label: 'Süre' },
+    ]}
+  />
+
+  {hosts.length > 0 && (
+    <section class="section wrap" aria-labelledby="hosts-h">
+      <div class="sec-head">
+        <h2 id="hosts-h">Düzenli sesler</h2>
+        <p class="sec-note">Yayına birden çok kez konuk olan ve programın tonunu kuran isimler.</p>
+      </div>
+      <div class="people" data-stagger>
+        {hosts.map((g, i) => (
+          <a class="person reveal" href={`/konuk/${g.slug}`} style={`--reveal-delay:${i * 55}ms`}>
+            <span class="person-init" aria-hidden="true">{g.name.slice(0, 1)}</span>
+            <span class="person-body">
+              <strong>{g.name}</strong>
+              <span class="mono">{g.count} bölüm</span>
+            </span>
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
+
+  {seriesList.length > 0 && (
+    <section class="section wrap" aria-labelledby="series-h">
+      <div class="sec-head">
+        <h2 id="series-h">Seriler</h2>
+        <p class="sec-note">Birbirine bağlı bölümler — arşivin hazır takımyıldızları.</p>
+      </div>
+      <div class="series-cards" data-stagger>
+        {seriesList.map((s, i) => {
+          const items = episodesBySeries(s.slug);
+          return (
+            <a class="series-card reveal" href={`/seri/${s.slug}`} style={`--reveal-delay:${i * 55}ms`}>
+              <span class="mono sc-count">{s.count} bölüm</span>
+              <strong class="sc-title">{s.title}</strong>
+              <span class="sc-first">{items[0]?.title}</span>
+            </a>
+          );
+        })}
+      </div>
+    </section>
+  )}
+
+  {visitors.length > 0 && (
+    <section class="section wrap" aria-labelledby="guests-h">
+      <div class="sec-head">
+        <h2 id="guests-h">Konuklar</h2>
+        <p class="sec-note">{visitors.length} isim, kendi sayfalarıyla.</p>
+      </div>
+      <ul class="guest-list">
+        {visitors.map((g) => (
+          <li><a href={`/konuk/${g.slug}`}>{g.name}</a></li>
+        ))}
+      </ul>
+    </section>
+  )}
+
+  <section class="section wrap" aria-labelledby="all-h">
+    <div class="sec-head">
+      <h2 id="all-h">Tüm bölümler</h2>
+    </div>
+    <EpisodeList episodes={eps} filterable showBadge={false} />
+  </section>
+</Base>
+
+<style>
+  .sec-head { margin-bottom: 1.8rem; max-width: 46rem; }
+  .sec-note { font-size: var(--fs-sm); color: var(--text-3); margin-top: 0.5rem; line-height: 1.6; }
+
+  .people { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.7rem; }
+  .person {
+    display: flex; align-items: center; gap: 0.8rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: var(--ink-2);
+    transition: border-color var(--t-mid) var(--ease), background var(--t-mid) var(--ease), transform var(--t-mid) var(--ease);
+  }
+  .person:hover { border-color: var(--kds-line); background: var(--ink-3); transform: translateY(-2px); }
+  .person-init {
+    display: grid; place-items: center;
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    background: var(--kds-soft);
+    border: 1px solid var(--kds-line);
+    color: var(--kds-2);
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    flex: none;
+  }
+  .person-body { display: flex; flex-direction: column; min-width: 0; }
+  .person-body strong { font-size: var(--fs-sm); font-weight: 600; }
+  .person-body .mono { font-size: var(--fs-micro); color: var(--text-3); }
+
+  .series-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 0.8rem; }
+  .series-card {
+    display: flex; flex-direction: column; gap: 0.4rem;
+    padding: 1.1rem;
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: var(--ink-2);
+    transition: border-color var(--t-mid) var(--ease), background var(--t-mid) var(--ease), transform var(--t-mid) var(--ease);
+  }
+  .series-card:hover { border-color: var(--kds-line); background: var(--ink-3); transform: translateY(-2px); }
+  .sc-count { font-size: var(--fs-micro); color: var(--kds-2); }
+  .sc-title { font-family: var(--font-display); font-size: 1.32rem; font-weight: 500; line-height: 1.2; }
+  .sc-first { font-size: var(--fs-xs); color: var(--text-4); }
+
+  .guest-list {
+    list-style: none; margin: 0; padding: 0;
+    display: flex; flex-wrap: wrap; gap: 0.4rem;
+  }
+  .guest-list a {
+    display: inline-block;
+    padding: 0.42rem 0.85rem;
+    border: 1px solid var(--line);
+    border-radius: var(--r-full);
+    font-size: var(--fs-sm);
+    color: var(--text-2);
+    background: var(--ink-2);
+    transition: all var(--t-fast) var(--ease);
+  }
+  .guest-list a:hover { border-color: var(--kds-line); color: var(--kds-2); background: var(--kds-soft); }
+</style>

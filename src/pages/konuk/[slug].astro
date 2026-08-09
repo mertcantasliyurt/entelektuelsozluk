@@ -1,0 +1,56 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHero from '../../components/PageHero.astro';
+import EpisodeList from '../../components/EpisodeList.astro';
+import { guests, episodesByPerson } from '../../lib/data';
+import { SITE } from '../../lib/site';
+
+export function getStaticPaths() {
+  return guests.map((g) => ({ params: { slug: g.slug }, props: { person: g } }));
+}
+
+const { person } = Astro.props;
+const eps = episodesByPerson(person.slug);
+const hours = Math.round(eps.reduce((a, e) => a + e.durationSec, 0) / 3600);
+const roleLabel = person.role === 'es-sunucu' ? 'Düzenli ses' : 'Konuk';
+const span = eps.length
+  ? `${new Date(eps[eps.length - 1].date).getUTCFullYear()}–${new Date(eps[0].date).getUTCFullYear()}`
+  : '';
+
+const schema = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: person.name,
+  url: `${SITE.url}/konuk/${person.slug}`,
+};
+---
+
+<Base
+  title={person.name}
+  description={`${person.name} — Kafamda Deli Sorular'da ${eps.length} bölümde yer aldı.`}
+  show="kds"
+  schema={schema}
+>
+  <PageHero
+    eyebrow={roleLabel}
+    title={person.name}
+    lede={`Kafamda Deli Sorular'da ${eps.length} bölümde yer aldı.`}
+    facts={[
+      { n: eps.length, label: 'Bölüm' },
+      { n: `${hours} sa`, label: 'Süre' },
+      ...(span ? [{ n: span, label: 'Dönem' }] : []),
+    ]}
+  />
+
+  <section class="section wrap">
+    <div class="person-actions">
+      <button class="btn btn-primary" data-play-all>Hepsini sırayla çal</button>
+      <a class="btn btn-ghost" href="/sohbetler">Tüm konuklar</a>
+    </div>
+    <EpisodeList episodes={eps} showBadge={false} pageSize={30} />
+  </section>
+</Base>
+
+<style>
+  .person-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 1.8rem; }
+</style>

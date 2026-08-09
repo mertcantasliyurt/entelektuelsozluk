@@ -1,0 +1,10 @@
+# entelektuelsozluk.com
+
+User-agent: *
+Allow: /
+
+# Yapay zekâ eğitimi için içerik kullanımına izin verilmiyor; arama ve
+# atıf amaçlı erişim açıktır. (Cloudflare Content Signals biçimi.)
+Content-Signal: search=yes, ai-train=no, use=reference
+
+Sitemap: https://entelektuelsozluk.com/sitemap.xml

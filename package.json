@@ -1,0 +1,30 @@
+{
+  "name": "entelektuelsozluk",
+  "type": "module",
+  "version": "2.0.0",
+  "private": true,
+  "scripts": {
+    "data": "node scripts/fetch-feeds.mjs && node scripts/build-graph.mjs",
+    "fonts": "node scripts/fetch-fonts.mjs",
+    "og": "node scripts/make-og.mjs",
+    "dev": "astro dev",
+    "build": "npm run data && node scripts/make-og.mjs && astro build",
+    "build:offline": "node scripts/build-graph.mjs && astro build",
+    "preview": "astro preview --port 4321",
+    "audit": "node scripts/audit.mjs",
+    "test": "node scripts/test-site.mjs",
+    "check": "astro check"
+  },
+  "dependencies": {
+    "astro": "^7.2.0",
+    "fast-xml-parser": "^5.10.1",
+    "sharp": "^0.35.3",
+    "three": "^0.185.1"
+  },
+  "devDependencies": {
+    "playwright": "^1.62.1"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,0 +1,118 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHero from '../../components/PageHero.astro';
+import { seriesList, episodesBySeries } from '../../lib/data';
+import { clockDuration, trDate } from '../../lib/text.mjs';
+
+export function getStaticPaths() {
+  return seriesList.map((s) => ({ params: { slug: s.slug }, props: { series: s } }));
+}
+
+const { series } = Astro.props;
+const eps = episodesBySeries(series.slug);
+const hours = (eps.reduce((a, e) => a + e.durationSec, 0) / 3600).toFixed(1).replace('.', ',');
+const show = eps[0]?.show ?? 'kds';
+---
+
+<Base
+  title={series.title}
+  description={`${series.title} — ${eps.length} bölümlük seri.`}
+  show={show}
+>
+  <PageHero
+    eyebrow="Seri"
+    title={series.title}
+    lede={`${eps.length} bölüm, yayın sırasına göre. Baştan dinlemek için tasarlandı.`}
+    facts={[{ n: eps.length, label: 'Bölüm' }, { n: `${hours} sa`, label: 'Süre' }]}
+  />
+
+  <section class="section wrap" data-playlist>
+    <div class="series-actions">
+      <button class="btn btn-primary" data-play-all>Seriyi baştan çal</button>
+    </div>
+
+    <ol class="ser" data-stagger>
+      {eps.map((ep, i) => (
+        <li class="ser-item reveal" style={`--reveal-delay:${i * 55}ms`} data-episode-card data-show={ep.show}>
+          <span class="ser-n mono">{String(i + 1).padStart(2, '0')}</span>
+          <div class="ser-body">
+            <h2 class="ser-title"><a href={`/bolum/${ep.slug}`}>{ep.title}</a></h2>
+            {ep.excerpt && <p class="ser-ex">{ep.excerpt}</p>}
+            <p class="ser-meta mono">{trDate(ep.date)} · {clockDuration(ep.durationSec)}</p>
+          </div>
+          <button
+            class="ser-play"
+            data-play
+            data-slug={ep.slug}
+            data-title={ep.title}
+            data-audio={ep.audioUrl}
+            data-image={ep.image}
+            data-show={ep.show}
+            data-duration={ep.durationSec}
+            aria-label={`Oynat: ${ep.title}`}
+          >
+            <svg class="ic-play" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+            <svg class="ic-pause" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
+          </button>
+          <span class="ser-progress" aria-hidden="true"></span>
+        </li>
+      ))}
+    </ol>
+  </section>
+</Base>
+
+<style>
+  .series-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 2rem; }
+  .ser { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; max-width: 54rem; }
+  .ser-item {
+    position: relative;
+    display: flex; align-items: flex-start; gap: 1.1rem;
+    padding: 1.15rem 1.2rem;
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: var(--ink-2);
+    overflow: hidden;
+    transition: border-color var(--t-mid) var(--ease), background var(--t-mid) var(--ease);
+  }
+  .ser-item[data-show='es'] { --accent: var(--es); --accent-2: var(--es-2); --accent-soft: var(--es-soft); --accent-line: var(--es-line); }
+  .ser-item[data-show='kds'] { --accent: var(--kds); --accent-2: var(--kds-2); --accent-soft: var(--kds-soft); --accent-line: var(--kds-line); }
+  .ser-item:hover { border-color: var(--accent-line); background: var(--ink-3); }
+  .ser-n {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    color: var(--text-4);
+    flex: none;
+    line-height: 1.2;
+  }
+  .ser-item:hover .ser-n { color: var(--accent-2); }
+  .ser-body { flex: 1; min-width: 0; display: grid; gap: 0.35rem; }
+  .ser-title { font-size: 1.2rem; font-weight: 500; }
+  .ser-title a::after { content: ''; position: absolute; inset: 0; }
+  .ser-item:hover .ser-title a { color: var(--accent-2); }
+  .ser-ex {
+    font-size: var(--fs-sm); color: var(--text-3); line-height: 1.55;
+    display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2;
+    -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .ser-meta { font-size: var(--fs-micro); color: var(--text-4); }
+  .ser-play {
+    position: relative; z-index: 1;
+    display: grid; place-items: center;
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    border: 1px solid var(--line-2);
+    color: var(--text-2);
+    flex: none;
+    transition: border-color var(--t-fast) var(--ease), background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+  }
+  .ser-play:hover { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent-2); }
+  .ser-play .ic-pause { display: none; }
+  .ser-play.is-current { border-color: var(--accent-line); color: var(--accent-2); }
+  .ser-play.is-playing .ic-play { display: none; }
+  .ser-play.is-playing .ic-pause { display: block; }
+  .ser-progress { position: absolute; inset: auto 0 0 0; height: 2px; width: var(--played, 0%); background: var(--accent); }
+
+  @media (max-width: 560px) {
+    .ser-item { flex-wrap: wrap; }
+  }
+</style>

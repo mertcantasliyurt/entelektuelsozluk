@@ -1,0 +1,67 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHero from '../../components/PageHero.astro';
+import EpisodeList from '../../components/EpisodeList.astro';
+import { topics, episodesByTopic } from '../../lib/data';
+
+export function getStaticPaths() {
+  return topics.map((t) => ({ params: { topic: t.id }, props: { topic: t } }));
+}
+
+const { topic } = Astro.props;
+const eps = episodesByTopic(topic.id);
+const hours = Math.round(eps.reduce((a, e) => a + e.durationSec, 0) / 3600);
+const es = eps.filter((e) => e.show === 'es').length;
+const kds = eps.length - es;
+const others = topics.filter((t) => t.id !== topic.id).sort((a, b) => b.count - a.count);
+---
+
+<Base title={`${topic.name} — Küme`} description={`${topic.blurb} ${eps.length} bölüm.`}>
+  <PageHero
+    eyebrow="Küme"
+    title={topic.name}
+    lede={topic.blurb}
+    facts={[
+      { n: eps.length, label: 'Bölüm' },
+      { n: `${hours} sa`, label: 'Süre' },
+    ]}
+  />
+
+  <section class="section wrap">
+    <div class="topic-split">
+      <span class="badge badge-es"><span class="badge-dot"></span>{es} · Entelektüel Sözlük</span>
+      <span class="badge badge-kds"><span class="badge-dot"></span>{kds} · Kafamda Deli Sorular</span>
+      <a class="btn btn-ghost btn-sm" href={`/uzay?konu=${topic.id}`}>Kümeyi uzayda gör</a>
+    </div>
+
+    <EpisodeList episodes={eps} filterable />
+  </section>
+
+  <section class="section wrap" aria-labelledby="other-h">
+    <h2 id="other-h" class="other-h">Diğer kümeler</h2>
+    <ul class="topic-links">
+      {others.map((t) => (
+        <li><a href={`/konu/${t.id}`}>{t.name} <span class="mono">{t.count}</span></a></li>
+      ))}
+    </ul>
+  </section>
+</Base>
+
+<style>
+  .topic-split { display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; margin-bottom: 1.8rem; }
+  .other-h {
+    font-family: var(--font-mono); font-size: var(--fs-micro); font-weight: 400;
+    letter-spacing: var(--track-mono); text-transform: uppercase; color: var(--text-3);
+    margin-bottom: 1rem;
+  }
+  .topic-links { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .topic-links a {
+    display: inline-flex; gap: 0.45rem; align-items: baseline;
+    padding: 0.42rem 0.85rem;
+    border: 1px solid var(--line); border-radius: var(--r-full);
+    font-size: var(--fs-sm); color: var(--text-2); background: var(--ink-2);
+    transition: border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
+  }
+  .topic-links a:hover { border-color: var(--accent-line); color: var(--accent-2); background: var(--accent-soft); }
+  .topic-links .mono { font-size: var(--fs-micro); color: var(--text-4); }
+</style>

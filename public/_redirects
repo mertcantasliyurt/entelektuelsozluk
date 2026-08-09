@@ -1,0 +1,18 @@
+# Eski .html adresleri → yeni rotalar (kalıcı yönlendirme)
+/index.html          /              301
+/es.html             /sozluk        301
+/es                  /sozluk        301
+/kds.html            /sohbetler     301
+/kds                 /sohbetler     301
+/dinle.html          /uzay          301
+/dinle               /uzay          301
+/kesif.html          /kesif         301
+/hakkinda.html       /hakkinda      301
+/iletisim.html       /iletisim      301
+
+# Eski derin bağlantı biçimi: /dinle?ep=slug → bölüm sayfası
+/dinle/*             /uzay          301
+
+# Eski varlık yolları artık yok
+/css/*               /              301
+/js/*                /              301

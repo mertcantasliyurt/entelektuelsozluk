@@ -1,0 +1,138 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import { SITE } from '../lib/site';
+import Nav from '../components/Nav.astro';
+import Footer from '../components/Footer.astro';
+import PlayerBar from '../components/PlayerBar.astro';
+import Search from '../components/Search.astro';
+
+import '../styles/fonts.css';
+import '../styles/tokens.css';
+import '../styles/base.css';
+
+interface Props {
+  title: string;
+  description?: string;
+  /** Sayfanın vurgu rengini belirler; bölüm ve yayın sayfalarında kullanılır. */
+  show?: 'es' | 'kds' | null;
+  image?: string;
+  /** Sosyal kartlarda makale olarak işaretlenecek sayfalar. */
+  type?: 'website' | 'article';
+  publishedAt?: string;
+  /** Takımyıldız gibi tam ekran sahnelerde alt bilgi ve kenar boşluğu kalkar. */
+  bare?: boolean;
+  noindex?: boolean;
+  schema?: Record<string, unknown> | Record<string, unknown>[];
+}
+
+const {
+  title,
+  description = SITE.description,
+  show = null,
+  image,
+  type = 'website',
+  publishedAt,
+  bare = false,
+  noindex = false,
+  schema,
+} = Astro.props;
+
+const canonical = new URL(Astro.url.pathname, SITE.url).href.replace(/\/$/, '') || SITE.url;
+const fullTitle = title === SITE.shortName ? `${title} — ${SITE.name}` : `${title} — Entelektüel Sözlük`;
+const ogImage = new URL(image ?? '/og-default.png', SITE.url).href;
+---
+
+<!doctype html>
+<html lang={SITE.lang} data-show={show ?? undefined}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex, follow" />}
+
+    <meta property="og:type" content={type} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:locale" content={SITE.locale} />
+    {publishedAt && <meta property="article:published_time" content={publishedAt} />}
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+
+    <meta name="theme-color" content="#06070c" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="alternate" type="application/rss+xml" title="Entelektüel Sözlük" href="https://anchor.fm/s/cdc4e780/podcast/rss" />
+    <link rel="alternate" type="application/rss+xml" title="Kafamda Deli Sorular" href="https://anchor.fm/s/14bbe900/podcast/rss" />
+
+    {/* Yazı tipleri kendi sunucumuzda; ilk boyamada gereken ikisi önden çekilir. */}
+    <link rel="preload" href="/fonts/manrope-normal-400-latin-ext.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/cormorant-normal-500-latin-ext.woff2" as="font" type="font/woff2" crossorigin />
+
+    {schema && (
+      <script type="application/ld+json" set:html={JSON.stringify(schema)} is:inline />
+    )}
+
+    {/* JS varsa gövdeye işaret koy: animasyonlar ancak o zaman devreye girer,
+        böylece JS kapalıyken içerik gizli kalmaz. */}
+    <script is:inline>
+      document.documentElement.classList.add('js');
+    </script>
+
+    <ClientRouter />
+  </head>
+
+  <body data-bare={bare ? '' : undefined}>
+    <a class="skip" href="#main">İçeriğe geç</a>
+
+    <Nav />
+
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+
+    {!bare && <Footer />}
+
+    <PlayerBar />
+    <Search />
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      import '../scripts/reveal';
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  /* Bildirim balonu — oynatıcı ve favori işlemleri geri bildirimi verir. */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(var(--player-h, 84px) + 1.1rem);
+    transform: translate(-50%, 1.4rem);
+    z-index: var(--z-toast);
+    background: var(--ink-3);
+    border: 1px solid var(--line-2);
+    color: var(--text);
+    padding: 0.7rem 1.15rem;
+    border-radius: var(--r-full);
+    font-size: var(--fs-sm);
+    box-shadow: var(--sh-lg);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--t-mid) var(--ease), transform var(--t-mid) var(--ease);
+    max-width: min(90vw, 30rem);
+    text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+</style>

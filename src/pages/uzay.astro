@@ -1,0 +1,114 @@
+---
+import Base from '../layouts/Base.astro';
+import Constellation from '../components/Constellation.astro';
+import { stats, topics } from '../lib/data';
+---
+
+<Base
+  title="Uzay — Arşivin haritası"
+  description={`${stats.total} bölümlük arşiv, gezilebilir bir düşünce haritası olarak. Konu kümeleri, seriler ve ortak kavramlar bir arada.`}
+  bare
+>
+  <Constellation mode="full" />
+
+  <section class="wrap uzay-legend" aria-labelledby="legend-h">
+    <h1 id="legend-h" class="sr-only">Arşiv haritası</h1>
+
+    <details class="legend">
+      <summary>
+        <span class="mono">Harita nasıl okunur</span>
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </summary>
+
+      <div class="legend-body">
+        <dl class="legend-keys">
+          <div><dt>Renk</dt><dd><span class="k k-es"></span> Entelektüel Sözlük · <span class="k k-kds"></span> Kafamda Deli Sorular</dd></div>
+          <div><dt>Boyut</dt><dd>Bölümün süresi — küçük yıldızlar kısa sözlük maddeleri, büyük gövdeler uzun sohbetler.</dd></div>
+          <div><dt>Konum</dt><dd>Her sarmal kol bir konu kümesi. Merkeze yakın olanlar yeni, dışa doğru gidenler eski bölümler.</dd></div>
+          <div><dt>Çizgi</dt><dd>Ortak kavram, aynı seri veya aynı konuk. Yakınlaşınca belirir.</dd></div>
+        </dl>
+
+        <div class="legend-topics">
+          <p class="mono legend-sub">{topics.length} küme</p>
+          <ul>
+            {topics.map((t) => (
+              <li><a href={`/konu/${t.id}`}>{t.name} <span class="mono">{t.count}</span></a></li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </details>
+  </section>
+</Base>
+
+<style>
+  .uzay-legend { padding-block: 2.5rem 5rem; }
+
+  .legend {
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: var(--ink-2);
+    max-width: 62rem;
+  }
+  .legend summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.9rem 1.1rem;
+    cursor: pointer;
+    color: var(--text-2);
+    list-style: none;
+  }
+  .legend summary::-webkit-details-marker { display: none; }
+  .legend summary .mono {
+    font-size: var(--fs-micro);
+    letter-spacing: var(--track-mono);
+    text-transform: uppercase;
+  }
+  .legend summary svg { transition: transform var(--t-mid) var(--ease); flex: none; }
+  .legend[open] summary svg { transform: rotate(180deg); }
+  .legend summary:hover { color: var(--text); }
+
+  .legend-body {
+    display: grid;
+    grid-template-columns: 1.6fr 1fr;
+    gap: clamp(1.2rem, 4vw, 3rem);
+    padding: 0 1.1rem 1.2rem;
+    border-top: 1px solid var(--line);
+    padding-top: 1.2rem;
+  }
+
+  .legend-keys { display: grid; gap: 0.85rem; margin: 0; }
+  .legend-keys div { display: grid; grid-template-columns: 5rem 1fr; gap: 0.9rem; align-items: baseline; }
+  .legend-keys dt {
+    font-family: var(--font-mono);
+    font-size: var(--fs-micro);
+    letter-spacing: var(--track-mono);
+    text-transform: uppercase;
+    color: var(--text-3);
+  }
+  .legend-keys dd { margin: 0; font-size: var(--fs-sm); color: var(--text-2); line-height: 1.55; }
+  .k { display: inline-block; width: 9px; height: 9px; border-radius: 50%; vertical-align: baseline; }
+  .k-es { background: var(--es); box-shadow: 0 0 8px var(--es-glow); }
+  .k-kds { background: var(--kds); box-shadow: 0 0 8px var(--kds-glow); }
+
+  .legend-sub { font-size: var(--fs-micro); letter-spacing: var(--track-mono); text-transform: uppercase; color: var(--text-3); margin-bottom: 0.6rem; }
+  .legend-topics ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.3rem; }
+  .legend-topics a {
+    display: inline-flex; gap: 0.4rem; align-items: baseline;
+    padding: 0.3rem 0.65rem;
+    border: 1px solid var(--line-2);
+    border-radius: var(--r-full);
+    font-size: var(--fs-xs);
+    color: var(--text-2);
+    transition: border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+  }
+  .legend-topics a:hover { border-color: var(--es-line); color: var(--es-2); }
+  .legend-topics .mono { font-size: var(--fs-micro); color: var(--text-4); }
+
+  @media (max-width: 760px) {
+    .legend-body { grid-template-columns: 1fr; }
+    .legend-keys div { grid-template-columns: 1fr; gap: 0.15rem; }
+  }
+</style>

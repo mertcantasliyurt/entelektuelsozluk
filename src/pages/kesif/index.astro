@@ -1,0 +1,134 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHero from '../../components/PageHero.astro';
+import { GAMES, CATEGORIES, ICONS } from '../../games/catalog';
+---
+
+<Base
+  title="Keşfet — Oyunlar ve testler"
+  description={`Felsefi kişilik testleri, kavram bulmacaları, hafıza oyunları ve daha fazlası. ${GAMES.length} oyun.`}
+  show="kds"
+>
+  <PageHero
+    eyebrow="Keşfet"
+    title="Aklını sına"
+    lede="Arşivin yanında bir oyun alanı: kişilik testleri, kelime bulmacaları, hafıza oyunları ve hız denemeleri."
+    facts={[{ n: GAMES.length, label: 'Oyun' }, { n: CATEGORIES.length - 1, label: 'Tür' }]}
+  />
+
+  <section class="section wrap">
+    <!-- Süzgeç: JS yoksa tüm kartlar zaten görünür durumda kalır. -->
+    <div class="gfilter" role="group" aria-label="Oyun türü süzgeci">
+      {CATEGORIES.map((c, i) => (
+        <button class="gf" data-cat={c.id} aria-pressed={i === 0 ? 'true' : 'false'}>{c.name}</button>
+      ))}
+    </div>
+
+    <div class="ghub" id="ghub" data-stagger>
+      {GAMES.map((g, i) => (
+        <a
+          class="gcard reveal"
+          href={`/kesif/${g.key}`}
+          data-cat={g.cat}
+          style={`--reveal-delay:${Math.min(i, 12) * 40}ms`}
+        >
+          <span class="gc-icon" style={`background:${g.grad}`} aria-hidden="true" set:html={ICONS[g.key] ?? ''}></span>
+          <h2 class="gc-title">{g.title}</h2>
+          <p class="gc-desc">{g.desc}</p>
+          <span class="gc-cat mono">{CATEGORIES.find((c) => c.id === g.cat)?.name}</span>
+        </a>
+      ))}
+    </div>
+  </section>
+</Base>
+
+<script>
+  document.addEventListener('astro:page-load', () => {
+    const hub = document.getElementById('ghub');
+    if (!hub) return;
+    const cards = [...hub.querySelectorAll<HTMLElement>('.gcard')];
+
+    document.querySelectorAll<HTMLButtonElement>('.gf').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const cat = btn.dataset.cat!;
+        document.querySelectorAll<HTMLButtonElement>('.gf').forEach((b) =>
+          b.setAttribute('aria-pressed', String(b === btn)));
+        cards.forEach((c) => {
+          c.hidden = cat !== 'hepsi' && c.dataset.cat !== cat;
+        });
+      });
+    });
+  });
+</script>
+
+<style>
+  .gfilter { display: flex; gap: 0.35rem; flex-wrap: wrap; margin-bottom: 1.8rem; }
+  .gf {
+    padding: 0.42rem 0.95rem;
+    border: 1px solid var(--line-2);
+    border-radius: var(--r-full);
+    background: var(--ink-2);
+    color: var(--text-3);
+    font-family: var(--font-mono);
+    font-size: var(--fs-micro);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    transition: color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease),
+                background var(--t-fast) var(--ease);
+  }
+  .gf:hover { color: var(--text); border-color: var(--line-3); }
+  .gf[aria-pressed='true'] { color: var(--kds-2); border-color: var(--kds-line); background: var(--kds-soft); }
+
+  .ghub {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 0.9rem;
+  }
+
+  .gcard {
+    position: relative;
+    display: grid;
+    gap: 0.5rem;
+    padding: 1.3rem;
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: var(--ink-2);
+    overflow: hidden;
+    transition: border-color var(--t-mid) var(--ease), background var(--t-mid) var(--ease),
+                transform var(--t-mid) var(--ease);
+  }
+  .gcard[hidden] { display: none; }
+  .gcard:hover { border-color: var(--line-3); background: var(--ink-3); transform: translateY(-3px); }
+
+  .gc-icon {
+    width: 46px; height: 46px;
+    border-radius: var(--r-md);
+    display: grid;
+    place-items: center;
+    margin-bottom: 0.3rem;
+    position: relative;
+    transition: transform var(--t-mid) var(--ease-spring);
+  }
+  .gcard:hover .gc-icon { transform: scale(1.08) rotate(-4deg); }
+  .gc-icon :global(svg) {
+    width: 24px; height: 24px;
+    color: #fff;
+    filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.35));
+  }
+
+  .gc-title { font-family: var(--font-display); font-size: 1.32rem; font-weight: 500; line-height: 1.2; }
+  .gcard:hover .gc-title { color: var(--kds-2); }
+  .gc-desc { font-size: var(--fs-xs); color: var(--text-3); line-height: 1.55; }
+  .gc-cat {
+    font-size: 0.58rem;
+    letter-spacing: var(--track-mono);
+    text-transform: uppercase;
+    color: var(--text-4);
+    margin-top: 0.25rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .gcard:hover { transform: none; }
+    .gcard:hover .gc-icon { transform: none; }
+  }
+</style>

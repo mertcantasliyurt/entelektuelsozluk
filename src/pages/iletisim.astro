@@ -1,0 +1,255 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import { SITE, SOCIAL } from '../lib/site';
+import { stats } from '../lib/data';
+
+const faqs = [
+  {
+    q: 'Podcast\'e konuk olabilir miyim?',
+    a: 'Evet. Kafamda Deli Sorular düzenli olarak konuk ağırlıyor. Formdan "Konuk olmak" konusunu seçip kendinizden ve konuşmak istediğiniz konudan kısaca bahsedin.',
+  },
+  {
+    q: 'Sponsorluk ve iş birliği nasıl işliyor?',
+    a: 'Formdan "Sponsorluk" konusuyla yazın; dinleyici sayıları, format seçenekleri ve fiyatlandırmayı içeren bilgi notunu paylaşalım.',
+  },
+  {
+    q: 'Bölüm önerisi gönderebilir miyim?',
+    a: 'Kesinlikle. Merak ettiğiniz kavramı veya soruyu yazın — Entelektüel Sözlük\'ün madde başlarının çoğu böyle dinleyici sorularından çıktı.',
+  },
+  {
+    q: 'Bölümleri nereden dinleyebilirim?',
+    a: 'Spotify, Apple Podcasts, YouTube ve Amazon Music\'te yayındayız. Bu sitede de tüm arşivi doğrudan dinleyebilirsiniz — dinlerken sayfalar arasında gezinseniz bile ses kesilmez.',
+  },
+  {
+    q: 'Arşiv ne sıklıkla güncelleniyor?',
+    a: `Site, yayın akışlarını düzenli olarak kendisi kontrol ediyor. Yeni bölüm yayınlandığında ${stats.total} bölümlük arşiv ve harita otomatik olarak tazeleniyor.`,
+  },
+];
+
+const schema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faqs.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+---
+
+<Base
+  title="İletişim"
+  description="Konuk olmak, sponsorluk, bölüm önerisi veya sadece merhaba demek için."
+  schema={schema}
+>
+  <PageHero
+    eyebrow="İletişim"
+    title="Yazın"
+    lede="Konuk olmak, sponsorluk, bölüm önerisi ya da sadece bir düşünce — hepsi buraya."
+  />
+
+  <section class="section wrap contact-grid">
+    <!-- ── Form ── -->
+    <form class="cform" id="contactForm" novalidate>
+      <div class="cf-row">
+        <div class="field">
+          <label for="cName">Adınız</label>
+          <input id="cName" name="name" type="text" required autocomplete="name" maxlength="120" />
+          <p class="err" data-err-for="cName"></p>
+        </div>
+        <div class="field">
+          <label for="cEmail">E-posta</label>
+          <input id="cEmail" name="email" type="email" required autocomplete="email" maxlength="200" />
+          <p class="err" data-err-for="cEmail"></p>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="cSubject">Konu</label>
+        <select id="cSubject" name="subject">
+          <option>Genel</option>
+          <option>Konuk olmak</option>
+          <option>Sponsorluk</option>
+          <option>Bölüm önerisi</option>
+          <option>İş birliği</option>
+          <option>Geri bildirim</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="cMessage">Mesajınız</label>
+        <textarea id="cMessage" name="message" rows="6" required maxlength="5000"></textarea>
+        <p class="err" data-err-for="cMessage"></p>
+      </div>
+
+      <!-- Bal küpü: ekran okuyuculardan ve klavyeden gizli, botlar doldurur. -->
+      <div class="hp" aria-hidden="true">
+        <label for="cWebsite">Bu alanı boş bırakın</label>
+        <input id="cWebsite" name="website" type="text" tabindex="-1" autocomplete="off" />
+      </div>
+
+      <div class="cf-actions">
+        <button class="btn btn-primary" type="submit" id="cSubmit">Gönder</button>
+        <p class="cf-status" id="cStatus" role="status" aria-live="polite"></p>
+      </div>
+    </form>
+
+    <!-- ── Doğrudan kanallar ── -->
+    <aside class="contact-side">
+      <div class="cs-card">
+        <h2 class="cs-h">Doğrudan</h2>
+        <a class="cs-mail" href={`mailto:${SITE.email}`}>{SITE.email}</a>
+        <p class="cs-note">Form çalışmazsa doğrudan yazabilirsiniz; aynı kutuya düşer.</p>
+      </div>
+
+      <div class="cs-card">
+        <h2 class="cs-h">Sosyal</h2>
+        <ul class="cs-links">
+          <li><a href={SOCIAL.instagramEs} target="_blank" rel="noopener noreferrer">Instagram · Sözlük</a></li>
+          <li><a href={SOCIAL.instagramKds} target="_blank" rel="noopener noreferrer">Instagram · KDS</a></li>
+          <li><a href={SOCIAL.youtube} target="_blank" rel="noopener noreferrer">YouTube</a></li>
+        </ul>
+      </div>
+
+      <div class="cs-card">
+        <h2 class="cs-h">Dinle</h2>
+        <ul class="cs-links">
+          <li><a href={SOCIAL.spotifyEs} target="_blank" rel="noopener noreferrer">Spotify · Sözlük</a></li>
+          <li><a href={SOCIAL.spotifyKds} target="_blank" rel="noopener noreferrer">Spotify · KDS</a></li>
+          <li><a href={SOCIAL.appleKds} target="_blank" rel="noopener noreferrer">Apple Podcasts</a></li>
+        </ul>
+      </div>
+    </aside>
+  </section>
+
+  <!-- ── SSS ── -->
+  <section class="section wrap" aria-labelledby="faq-h">
+    <div class="sec-head"><h2 id="faq-h">Sık sorulanlar</h2></div>
+    <div class="faq">
+      {faqs.map((f) => (
+        <details class="fq">
+          <summary>
+            <span>{f.q}</span>
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" stroke-linecap="round"/>
+            </svg>
+          </summary>
+          <p>{f.a}</p>
+        </details>
+      ))}
+    </div>
+  </section>
+</Base>
+
+<script>
+  import '../scripts/contact';
+</script>
+
+<style>
+  .contact-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 16rem;
+    gap: clamp(1.5rem, 5vw, 3.5rem);
+    align-items: start;
+  }
+
+  .cform { display: grid; gap: 1.1rem; max-width: 40rem; }
+  .cf-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1.1rem; }
+
+  .field { display: grid; gap: 0.4rem; }
+  .field label {
+    font-family: var(--font-mono);
+    font-size: var(--fs-micro);
+    letter-spacing: var(--track-mono);
+    text-transform: uppercase;
+    color: var(--text-3);
+  }
+  .field input, .field textarea, .field select {
+    width: 100%;
+    padding: 0.72rem 0.9rem;
+    background: var(--ink-2);
+    border: 1px solid var(--line);
+    border-radius: var(--r-sm);
+    color: var(--text);
+    font-size: var(--fs-body);
+    transition: border-color var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
+  }
+  .field textarea { resize: vertical; min-height: 8rem; line-height: 1.6; }
+  .field input:focus, .field textarea:focus, .field select:focus {
+    outline: none;
+    border-color: var(--es-line);
+    background: var(--ink-3);
+  }
+  .field input[aria-invalid='true'], .field textarea[aria-invalid='true'] { border-color: var(--err); }
+
+  .err { font-size: var(--fs-xs); color: var(--err); min-height: 0; }
+  .err:empty { display: none; }
+
+  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+
+  .cf-actions { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+  .cf-status { font-size: var(--fs-sm); color: var(--text-3); }
+  .cf-status[data-tone='ok'] { color: var(--ok); }
+  .cf-status[data-tone='err'] { color: var(--err); }
+  .cf-status :global(a) { color: var(--es-2); text-decoration: underline; text-underline-offset: 0.2em; }
+
+  /* Başarı ekranı JS ile yerleştirildiği için kapsam dışı kalır — global tanım. */
+  :global(.cf-done) {
+    display: grid;
+    justify-items: start;
+    gap: 0.5rem;
+    padding: 2rem 0;
+    color: var(--ok);
+    animation: cf-in var(--t-slow) var(--ease) both;
+  }
+  :global(.cf-done h2) { font-size: 1.5rem; color: var(--text); }
+  :global(.cf-done p) { font-size: var(--fs-sm); color: var(--text-2); }
+  @keyframes cf-in { from { opacity: 0; transform: translateY(10px); } }
+  @media (prefers-reduced-motion: reduce) {
+    :global(.cf-done) { animation: none; }
+  }
+
+  /* ── Yan kartlar ── */
+  .contact-side { display: grid; gap: 0.8rem; }
+  .cs-card { padding: 1rem 1.1rem; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--ink-2); }
+  .cs-h {
+    font-family: var(--font-mono); font-size: var(--fs-micro); font-weight: 400;
+    letter-spacing: var(--track-mono); text-transform: uppercase; color: var(--text-3);
+    margin-bottom: 0.7rem;
+  }
+  .cs-mail { font-size: var(--fs-sm); color: var(--es-2); word-break: break-all; }
+  .cs-mail:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+  .cs-note { font-size: var(--fs-xs); color: var(--text-4); margin-top: 0.5rem; line-height: 1.5; }
+  .cs-links { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.45rem; }
+  .cs-links a { font-size: var(--fs-sm); color: var(--text-2); transition: color var(--t-fast) var(--ease); }
+  .cs-links a:hover { color: var(--es-2); }
+
+  /* ── SSS ── */
+  .sec-head { margin-bottom: 1.6rem; }
+  .faq { display: grid; gap: 0.3rem; max-width: 46rem; }
+  .fq { border-bottom: 1px solid var(--line); }
+  .fq summary {
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    padding: 1rem 0.2rem;
+    cursor: pointer;
+    font-size: 1.02rem;
+    font-weight: 500;
+    list-style: none;
+    transition: color var(--t-fast) var(--ease);
+  }
+  .fq summary::-webkit-details-marker { display: none; }
+  .fq summary:hover { color: var(--es-2); }
+  .fq summary svg { flex: none; color: var(--text-3); transition: transform var(--t-mid) var(--ease); }
+  .fq[open] summary svg { transform: rotate(45deg); }
+  .fq p {
+    padding: 0 0.2rem 1.1rem;
+    font-size: var(--fs-sm);
+    color: var(--text-2);
+    line-height: 1.65;
+    max-width: 40rem;
+  }
+
+  @media (max-width: 860px) { .contact-grid { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 520px) { .cf-row { grid-template-columns: 1fr; } }
+</style>

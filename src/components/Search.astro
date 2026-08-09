@@ -1,0 +1,136 @@
+---
+import { episodes, guests, seriesList, topics } from '../lib/data';
+
+// Dizin ayrı bir dosyada (/arama-dizini.json); burada yalnızca kayıt sayısı
+// gösterilir. Böylece her sayfa ~60 KB daha hafif oluyor.
+const count = episodes.length + guests.length + seriesList.length + topics.length;
+---
+
+<div class="srch" id="srch" hidden>
+  <div class="srch-scrim" data-close></div>
+
+  <div class="srch-panel" role="dialog" aria-modal="true" aria-label="Arşivde ara">
+    <div class="srch-head">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <circle cx="11" cy="11" r="7" /><path d="M20 20l-3.6-3.6" stroke-linecap="round" />
+      </svg>
+      <input
+        id="srchInput"
+        type="text"
+        placeholder="Bölüm, konuk, seri veya kavram ara…"
+        aria-label="Arşivde ara"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <kbd class="srch-esc">esc</kbd>
+    </div>
+
+    <div class="srch-results" id="srchResults" role="listbox" aria-label="Sonuçlar"></div>
+
+    <p class="srch-foot mono">
+      <span><kbd>↑</kbd><kbd>↓</kbd> gez</span>
+      <span><kbd>↵</kbd> aç</span>
+      <span>{count} kayıt</span>
+    </p>
+  </div>
+</div>
+
+
+<script>
+  import '../scripts/search';
+</script>
+
+<style>
+  .srch { position: fixed; inset: 0; z-index: var(--z-overlay); }
+  .srch[hidden] { display: none; }
+
+  .srch-scrim {
+    position: absolute; inset: 0;
+    background: color-mix(in srgb, var(--void) 78%, transparent);
+    backdrop-filter: blur(6px);
+    animation: sc-in 220ms var(--ease) both;
+  }
+  @keyframes sc-in { from { opacity: 0; } }
+
+  .srch-panel {
+    position: relative;
+    width: min(46rem, calc(100vw - 2 * var(--gut)));
+    margin: clamp(3rem, 12vh, 7rem) auto 0;
+    background: var(--ink-2);
+    border: 1px solid var(--line-2);
+    border-radius: var(--r-md);
+    box-shadow: var(--sh-lg);
+    overflow: hidden;
+    animation: sp-in 280ms var(--ease) both;
+  }
+  @keyframes sp-in { from { opacity: 0; transform: translateY(-14px) scale(0.985); } }
+
+  .srch-head {
+    display: flex; align-items: center; gap: 0.7rem;
+    padding: 0.95rem 1.1rem;
+    border-bottom: 1px solid var(--line);
+    color: var(--text-3);
+  }
+  .srch-head input {
+    flex: 1; min-width: 0;
+    background: none; border: 0; outline: none;
+    color: var(--text);
+    font-size: 1.05rem;
+  }
+  .srch-head input::placeholder { color: var(--text-4); }
+  .srch-esc {
+    font-family: var(--font-mono); font-size: 0.6rem;
+    padding: 0.15rem 0.4rem;
+    border: 1px solid var(--line-2); border-radius: var(--r-xs);
+    color: var(--text-4);
+  }
+
+  .srch-results { max-height: min(56vh, 30rem); overflow-y: auto; padding: 0.4rem; }
+  .srch-results:empty { display: none; }
+
+  .srch-results :global(a) {
+    display: flex; align-items: center; gap: 0.8rem;
+    padding: 0.6rem 0.7rem;
+    border-radius: var(--r-sm);
+    transition: background var(--t-fast) var(--ease);
+  }
+  .srch-results :global(a:hover),
+  .srch-results :global(a.on) { background: var(--ink-3); }
+  .srch-results :global(.r-kind) {
+    font-family: var(--font-mono); font-size: 0.58rem;
+    letter-spacing: var(--track-mono); text-transform: uppercase;
+    color: var(--text-4);
+    width: 5.6rem; flex: none;
+  }
+  .srch-results :global(a.on .r-kind) { color: var(--es-2); }
+  .srch-results :global(.r-title) {
+    flex: 1; min-width: 0;
+    font-size: var(--fs-sm);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .srch-results :global(.r-title mark) { background: none; color: var(--es-2); font-weight: 600; }
+  .srch-results :global(.r-meta) {
+    font-family: var(--font-mono); font-size: var(--fs-micro);
+    color: var(--text-4); flex: none;
+  }
+  .srch-results :global(.r-empty) { padding: 1.6rem 0.7rem; color: var(--text-3); font-size: var(--fs-sm); text-align: center; }
+
+  .srch-foot {
+    display: flex; gap: 1.1rem;
+    padding: 0.6rem 1.1rem;
+    border-top: 1px solid var(--line);
+    font-size: var(--fs-micro);
+    color: var(--text-4);
+  }
+  .srch-foot span:last-child { margin-left: auto; }
+  .srch-foot kbd {
+    font-family: var(--font-mono);
+    padding: 0.05rem 0.28rem;
+    border: 1px solid var(--line-2); border-radius: 3px;
+    margin-right: 0.15rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .srch-scrim, .srch-panel { animation: none; }
+  }
+</style>

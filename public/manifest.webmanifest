@@ -1,0 +1,13 @@
+{
+  "name": "Düşünce Uzayı — Entelektüel Sözlük & KDS",
+  "short_name": "Düşünce Uzayı",
+  "description": "İki podcast, tek arşiv: 165 bölümlük düşünce evreninde gezinin.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#06070c",
+  "theme_color": "#06070c",
+  "lang": "tr",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

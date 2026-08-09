@@ -1,0 +1,230 @@
+---
+import { NAV } from '../lib/site';
+
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const isActive = (href: string) =>
+  href === '/' ? path === '/' : path === href || path.startsWith(href + '/');
+---
+
+<header class="nav" transition:persist="nav">
+  <a class="brand" href="/" aria-label="Ana sayfa — Düşünce Uzayı">
+    <span class="brand-mark" aria-hidden="true">
+      <span class="bm-star bm-es"></span>
+      <span class="bm-star bm-kds"></span>
+      <span class="bm-orbit"></span>
+    </span>
+    <span class="brand-text">
+      <span class="brand-title">Düşünce Uzayı</span>
+      <span class="brand-sub">ES &amp; KDS</span>
+    </span>
+  </a>
+
+  <nav class="nav-links" aria-label="Ana gezinme">
+    <ul>
+      {NAV.map((item) => (
+        <li>
+          <a
+            href={item.href}
+            class:list={['nav-link', { active: isActive(item.href) }]}
+            aria-current={isActive(item.href) ? 'page' : undefined}
+          >
+            {item.label}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+
+  <div class="nav-actions">
+    <button class="nav-btn" id="searchOpen" aria-label="Ara" data-hotkey="/">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <circle cx="11" cy="11" r="7" /><path d="M20 20l-3.6-3.6" stroke-linecap="round" />
+      </svg>
+    </button>
+    <button class="nav-btn nav-toggle" id="navToggle" aria-label="Menü" aria-expanded="false" aria-controls="mobileNav">
+      <span class="bar"></span><span class="bar"></span>
+    </button>
+  </div>
+</header>
+
+<div class="mobile-nav" id="mobileNav" hidden>
+  <ul>
+    {NAV.map((item) => (
+      <li>
+        <a href={item.href} class:list={['mn-link', { active: isActive(item.href) }]}>
+          <span class="mn-label">{item.label}</span>
+          <span class="mn-hint">{item.hint}</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+</div>
+
+<script>
+  import '../scripts/nav';
+</script>
+
+<style>
+  .nav {
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: var(--z-nav);
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    padding: 0.85rem var(--gut);
+    background: color-mix(in srgb, var(--void) 72%, transparent);
+    backdrop-filter: blur(16px) saturate(140%);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+    border-bottom: 1px solid transparent;
+    transition: border-color var(--t-mid) var(--ease), background var(--t-mid) var(--ease),
+                transform var(--t-mid) var(--ease);
+  }
+  :global(body.scrolled) .nav {
+    border-bottom-color: var(--line);
+    background: color-mix(in srgb, var(--void) 90%, transparent);
+  }
+  /* Aşağı kaydırırken çubuğu gizle, yukarı kaydırınca geri getir. */
+  :global(body.nav-hidden) .nav { transform: translateY(-100%); }
+
+  /* ── Marka ── */
+  .brand { display: flex; align-items: center; gap: 0.7rem; flex: none; }
+  .brand-mark {
+    position: relative;
+    width: 30px; height: 30px;
+    flex: none;
+  }
+  .bm-star {
+    position: absolute;
+    border-radius: 50%;
+    transition: transform var(--t-slow) var(--ease-spring);
+  }
+  .bm-es {
+    width: 8px; height: 8px;
+    background: var(--es);
+    top: 5px; left: 5px;
+    box-shadow: 0 0 10px var(--es-glow);
+  }
+  .bm-kds {
+    width: 5px; height: 5px;
+    background: var(--kds);
+    bottom: 6px; right: 6px;
+    box-shadow: 0 0 8px var(--kds-glow);
+  }
+  .bm-orbit {
+    position: absolute;
+    inset: 1px;
+    border: 1px solid var(--line-3);
+    border-radius: 50%;
+    transition: transform var(--t-slow) var(--ease), border-color var(--t-mid) var(--ease);
+  }
+  .brand:hover .bm-orbit { transform: rotate(150deg) scale(1.06); border-color: var(--es-line); }
+  .brand:hover .bm-es { transform: translate(2px, 1px); }
+  .brand:hover .bm-kds { transform: translate(-2px, -1px); }
+
+  .brand-text { display: flex; flex-direction: column; line-height: 1.1; }
+  .brand-title {
+    font-family: var(--font-display);
+    font-size: 1.06rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .brand-sub {
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    color: var(--text-3);
+    text-transform: uppercase;
+  }
+
+  /* ── Bağlantılar ── */
+  .nav-links { margin-left: auto; }
+  .nav-links ul { display: flex; gap: 0.25rem; list-style: none; margin: 0; padding: 0; }
+  .nav-link {
+    position: relative;
+    display: block;
+    padding: 0.45rem 0.8rem;
+    font-size: 0.87rem;
+    font-weight: 500;
+    color: var(--text-2);
+    border-radius: var(--r-full);
+    transition: color var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
+  }
+  .nav-link::after {
+    content: '';
+    position: absolute;
+    left: 50%; bottom: 0.16rem;
+    width: 3px; height: 3px;
+    border-radius: 50%;
+    background: var(--accent);
+    transform: translate(-50%, 4px) scale(0);
+    transition: transform var(--t-mid) var(--ease-spring);
+  }
+  .nav-link:hover { color: var(--text); background: var(--ink-2); }
+  .nav-link.active { color: var(--text); }
+  .nav-link.active::after { transform: translate(-50%, 0) scale(1); }
+
+  /* ── Eylemler ── */
+  .nav-actions { display: flex; gap: 0.3rem; flex: none; }
+  .nav-btn {
+    display: grid;
+    place-items: center;
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    color: var(--text-2);
+    border: 1px solid transparent;
+    transition: color var(--t-fast) var(--ease), background var(--t-fast) var(--ease),
+                border-color var(--t-fast) var(--ease);
+  }
+  .nav-btn:hover { color: var(--text); background: var(--ink-2); border-color: var(--line); }
+
+  .nav-toggle { display: none; flex-direction: column; gap: 4px; }
+  .nav-toggle .bar {
+    width: 16px; height: 1.5px;
+    background: currentColor;
+    border-radius: 2px;
+    transition: transform var(--t-mid) var(--ease), opacity var(--t-fast) var(--ease);
+  }
+  .nav-toggle[aria-expanded='true'] .bar:first-child { transform: translateY(2.75px) rotate(45deg); }
+  .nav-toggle[aria-expanded='true'] .bar:last-child { transform: translateY(-2.75px) rotate(-45deg); }
+
+  /* ── Mobil ── */
+  .mobile-nav {
+    position: fixed;
+    inset: 0;
+    z-index: calc(var(--z-nav) - 1);
+    background: var(--void);
+    padding: 6rem var(--gut) 2rem;
+    display: grid;
+    align-content: start;
+  }
+  .mobile-nav[hidden] { display: none; }
+  .mobile-nav ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; }
+  .mn-link {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    padding: 0.95rem 0.5rem;
+    border-bottom: 1px solid var(--line);
+    opacity: 0;
+    transform: translateY(10px);
+    animation: mn-in var(--t-slow) var(--ease) forwards;
+    animation-delay: calc(var(--i, 0) * 45ms);
+  }
+  .mn-label { font-family: var(--font-display); font-size: 1.55rem; font-weight: 500; }
+  .mn-hint { font-family: var(--font-mono); font-size: var(--fs-micro); letter-spacing: var(--track-mono); text-transform: uppercase; color: var(--text-3); }
+  .mn-link.active .mn-label { color: var(--accent-2); }
+  @keyframes mn-in { to { opacity: 1; transform: none; } }
+
+  @media (max-width: 880px) {
+    .nav-links { display: none; }
+    .nav-toggle { display: flex; }
+    .nav-links + .nav-actions { margin-left: auto; }
+    .nav-actions { margin-left: auto; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mn-link { opacity: 1; transform: none; animation: none; }
+    :global(body.nav-hidden) .nav { transform: none; }
+  }
+</style>

@@ -1,0 +1,268 @@
+---
+import { nodes, topics } from '../lib/data';
+import { clockDuration } from '../lib/text.mjs';
+
+interface Props {
+  /** 'hero' ana sayfada kısıtlı yükseklikte, 'full' /uzay rotasında tam ekran. */
+  mode?: 'hero' | 'full';
+}
+const { mode = 'full' } = Astro.props;
+
+// Erişilebilir eşdeğer: küme küme, tarih sırasına göre tüm arşiv.
+const byTopic = topics
+  .map((t) => ({ topic: t, items: nodes.filter((n) => n.topic === t.id).sort((a, b) => b.date.localeCompare(a.date)) }))
+  .filter((g) => g.items.length > 0);
+---
+
+<div class:list={['cst', `cst-${mode}`]} id="cst" data-mode={mode}>
+  <canvas class="cst-canvas" id="cstCanvas" aria-hidden="true"></canvas>
+
+  <!-- Küme etiketleri: 3B'de değil, HTML katmanında — metin keskin kalsın. -->
+  <div class="cst-labels" id="cstLabels" aria-hidden="true"></div>
+
+  <!-- Düğüm ipucu -->
+  <div class="cst-tip" id="cstTip" hidden aria-hidden="true">
+    <span class="tip-show" id="tipShow"></span>
+    <span class="tip-title" id="tipTitle"></span>
+    <span class="tip-meta mono"><span id="tipYear"></span> · <span id="tipDur"></span></span>
+    <span class="tip-hint mono">tıkla → bölüm</span>
+  </div>
+
+  <!-- Denetimler. Hero'da yalnızca "tam ekran" bağlantısı görünür;
+       süzgeç ve göstergeler asıl keşif rotasına aittir. -->
+  <div class="cst-ui">
+    <div class="cst-filters" role="group" aria-label="Yayın süzgeci" hidden={mode === 'hero'}>
+      <button class="cf" data-filter="all" aria-pressed="true">Tümü</button>
+      <button class="cf cf-es" data-filter="es" aria-pressed="false">Sözlük</button>
+      <button class="cf cf-kds" data-filter="kds" aria-pressed="false">Sohbetler</button>
+    </div>
+
+    <div class="cst-right">
+      <button class="cf cf-icon" id="cstReset" title="Görünümü sıfırla" aria-label="Görünümü sıfırla" hidden={mode === 'hero'}>
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4h-4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+      {mode === 'hero' && <a class="cf cf-wide" href="/uzay">Tam ekran aç →</a>}
+    </div>
+  </div>
+
+  <!-- Yakınlaşma göstergesi -->
+  <div class="cst-zoom" id="cstZoom" aria-hidden="true" hidden={mode === 'hero'}>
+    <span class="cz-step" data-step="0">Galaksi</span>
+    <span class="cz-step" data-step="1">Küme</span>
+    <span class="cz-step" data-step="2">Düğüm</span>
+  </div>
+
+  {mode === 'full' && (
+    <div class="cst-hint mono" id="cstHint">Sürükle · tekerlek ile yakınlaş · düğüme tıkla</div>
+  )}
+
+  <!-- Sahne yüklenemezse veya hareket kısıtlıysa görünen kalıcı içerik -->
+  <noscript>
+    <div class="cst-fallback">
+      <p>Takımyıldız sahnesi JavaScript gerektiriyor. Arşivin tamamına aşağıdaki listeden ulaşabilirsiniz.</p>
+    </div>
+  </noscript>
+</div>
+
+<!-- Klavye ve ekran okuyucu eşdeğeri: sahnenin gösterdiği her şey burada da var. -->
+<nav class="cst-a11y sr-only sr-only-focusable" id="cstList" aria-label="Arşivin tam listesi">
+  <h2>Arşiv — küme küme</h2>
+  <p>Sahnede gezinmek yerine buradan da ilerleyebilirsiniz. Sekme tuşuyla düğümler arasında geçin.</p>
+  {byTopic.map((g) => (
+    <section>
+      <h3>{g.topic.name} ({g.items.length} bölüm)</h3>
+      <ul>
+        {g.items.map((n) => (
+          <li>
+            <a href={`/bolum/${n.slug}`} data-node={n.slug}>
+              {n.title}
+              <span> — {n.show === 'es' ? 'Entelektüel Sözlük' : 'Kafamda Deli Sorular'}, {clockDuration(n.durationSec)}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+</nav>
+
+
+<script>
+  import '../scripts/constellation';
+</script>
+
+<style>
+  .cst {
+    position: relative;
+    width: 100%;
+    background: radial-gradient(ellipse 120% 90% at 50% 45%, #0b0e18 0%, var(--void) 68%);
+    overflow: hidden;
+    touch-action: none;
+    contain: layout paint;
+  }
+  .cst-hero { height: min(80vh, 820px); }
+  /* Hero'da galaksi sağa kayar: sol yarı başlık için boş kalır. */
+  .cst-hero .cst-canvas { transform: translateX(16%); }
+  .cst-hero .cst-labels { transform: translateX(16%); }
+  @media (max-width: 900px) {
+    .cst-hero .cst-canvas, .cst-hero .cst-labels { transform: none; }
+  }
+  .cst-full { height: 100vh; height: 100dvh; }
+
+  .cst-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+  /* ── Küme etiketleri ── */
+  .cst-labels { position: absolute; inset: 0; pointer-events: none; }
+  .cst-labels :global(.cl) {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--text-2);
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 400ms var(--ease);
+    text-shadow: 0 0 14px var(--void), 0 0 30px var(--void);
+  }
+  .cst-labels :global(.cl.on) { opacity: 0.82; }
+  .cst-labels :global(.cl-n) { opacity: 0.5; margin-left: 0.4rem; }
+
+  /* ── İpucu ── */
+  .cst-tip {
+    position: absolute;
+    z-index: 3;
+    display: grid;
+    gap: 0.2rem;
+    padding: 0.65rem 0.85rem;
+    max-width: 19rem;
+    background: color-mix(in srgb, var(--ink-2) 94%, transparent);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--line-2);
+    border-radius: var(--r-sm);
+    pointer-events: none;
+    box-shadow: var(--sh-lg);
+    transform: translate(-50%, calc(-100% - 16px));
+    transition: opacity 180ms var(--ease);
+  }
+  .cst-tip[hidden] { display: none; }
+  .tip-show {
+    font-family: var(--font-mono);
+    font-size: 0.58rem;
+    letter-spacing: var(--track-mono);
+    text-transform: uppercase;
+  }
+  .cst-tip[data-show='es'] .tip-show { color: var(--es-2); }
+  .cst-tip[data-show='kds'] .tip-show { color: var(--kds-2); }
+  .tip-title { font-size: var(--fs-sm); font-weight: 600; line-height: 1.3; }
+  .tip-meta { font-size: var(--fs-micro); color: var(--text-3); }
+  .tip-hint { font-size: 0.58rem; color: var(--text-4); margin-top: 0.15rem; }
+
+  /* ── Denetim çubuğu ── */
+  .cst-ui {
+    position: absolute;
+    inset: auto var(--gut) 1.4rem;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    pointer-events: none;
+  }
+  .cst-full .cst-ui { bottom: calc(1.4rem + var(--player-h, 0px)); }
+  .cst-filters, .cst-right { display: flex; gap: 0.3rem; pointer-events: auto; }
+
+  .cf {
+    padding: 0.42rem 0.85rem;
+    border: 1px solid var(--line-2);
+    border-radius: var(--r-full);
+    background: color-mix(in srgb, var(--ink) 78%, transparent);
+    backdrop-filter: blur(10px);
+    color: var(--text-3);
+    font-family: var(--font-mono);
+    font-size: var(--fs-micro);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    transition: color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease),
+                background var(--t-fast) var(--ease);
+  }
+  .cf:hover { color: var(--text); border-color: var(--line-3); }
+  .cf[aria-pressed='true'] { color: var(--text); border-color: var(--line-3); background: var(--ink-3); }
+  .cf-es[aria-pressed='true'] { color: var(--es-2); border-color: var(--es-line); background: var(--es-soft); }
+  .cf-kds[aria-pressed='true'] { color: var(--kds-2); border-color: var(--kds-line); background: var(--kds-soft); }
+  .cf-icon { display: grid; place-items: center; width: 32px; height: 30px; padding: 0; }
+
+  /* ── Yakınlaşma göstergesi ── */
+  .cst-filters[hidden], .cf[hidden], .cst-zoom[hidden] { display: none; }
+
+  .cst-zoom {
+    position: absolute;
+    top: 50%; right: var(--gut);
+    transform: translateY(-50%);
+    z-index: 2;
+    display: grid;
+    gap: 0.75rem;
+    pointer-events: none;
+  }
+  .cz-step {
+    font-family: var(--font-mono);
+    font-size: 0.58rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--text-4);
+    text-align: right;
+    position: relative;
+    padding-right: 1rem;
+    transition: color 300ms var(--ease);
+  }
+  .cz-step::after {
+    content: '';
+    position: absolute;
+    right: 0; top: 50%;
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    border: 1px solid currentColor;
+    transform: translateY(-50%);
+    transition: background 300ms var(--ease);
+  }
+  .cz-step.on { color: var(--accent-2); }
+  .cz-step.on::after { background: var(--accent-2); }
+
+  .cst-hint {
+    position: absolute;
+    top: calc(4.6rem + env(safe-area-inset-top, 0px));
+    left: var(--gut);
+    z-index: 2;
+    font-size: var(--fs-micro);
+    color: var(--text-4);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    transition: opacity 500ms var(--ease);
+    pointer-events: none;
+  }
+  .cst-hint.gone { opacity: 0; }
+
+  .cst-fallback {
+    position: absolute; inset: 0;
+    display: grid; place-items: center;
+    padding: var(--gut);
+    text-align: center;
+    color: var(--text-3);
+  }
+
+  /* Sahne hazır olana kadar yumuşak giriş */
+  .cst-canvas { opacity: 0; transition: opacity 900ms var(--ease); }
+  .cst[data-ready] .cst-canvas { opacity: 1; }
+
+  @media (max-width: 720px) {
+    .cst-zoom { display: none; }
+    .cst-hint { font-size: 0.58rem; }
+    .cst-ui { flex-wrap: wrap; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cst-canvas, .cst-labels :global(.cl) { transition: none; }
+  }
+</style>

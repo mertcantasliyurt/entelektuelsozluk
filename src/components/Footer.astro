@@ -1,0 +1,133 @@
+---
+import { SITE, SOCIAL, NAV } from '../lib/site';
+import { stats, generatedAt } from '../lib/data';
+import { trDate } from '../lib/text.mjs';
+---
+
+<footer class="foot">
+  <div class="wrap foot-inner">
+    <div class="foot-brand">
+      <p class="foot-word">Düşünce<br /><em>Uzayı</em></p>
+      <p class="foot-note">
+        {stats.total} bölüm · {stats.totalHours} saat · {stats.firstYear}–{stats.lastYear}
+      </p>
+    </div>
+
+    <nav class="foot-col" aria-label="Alt gezinme">
+      <h2 class="foot-h">Gezin</h2>
+      <ul>
+        {NAV.map((n) => <li><a href={n.href}>{n.label}</a></li>)}
+      </ul>
+    </nav>
+
+    <div class="foot-col">
+      <h2 class="foot-h">Dinle</h2>
+      <ul>
+        <li><a href={SOCIAL.spotifyEs} rel="noopener noreferrer" target="_blank">Spotify · ES</a></li>
+        <li><a href={SOCIAL.spotifyKds} rel="noopener noreferrer" target="_blank">Spotify · KDS</a></li>
+        <li><a href={SOCIAL.appleKds} rel="noopener noreferrer" target="_blank">Apple Podcasts</a></li>
+        <li><a href={SOCIAL.youtube} rel="noopener noreferrer" target="_blank">YouTube</a></li>
+      </ul>
+    </div>
+
+    <div class="foot-col">
+      <h2 class="foot-h">Bağlan</h2>
+      <ul>
+        <li><a href={SOCIAL.instagramEs} rel="noopener noreferrer" target="_blank">Instagram · ES</a></li>
+        <li><a href={SOCIAL.instagramKds} rel="noopener noreferrer" target="_blank">Instagram · KDS</a></li>
+        <li><a href={`mailto:${SITE.email}`}>E-posta</a></li>
+        <li><a href="/iletisim">İletişim formu</a></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="wrap foot-base">
+    <p>© {new Date().getUTCFullYear()} {SITE.author}. Tüm hakları saklıdır.</p>
+    <p class="mono">Arşiv güncellemesi: {trDate(generatedAt)}</p>
+  </div>
+</footer>
+
+<style>
+  .foot {
+    border-top: 1px solid var(--line);
+    background: linear-gradient(180deg, var(--void), var(--ink));
+    margin-top: var(--sec-pad);
+    padding-top: clamp(3rem, 6vw, 5rem);
+    position: relative;
+    overflow: hidden;
+  }
+  /* Uzak yıldızlar — tek bir dekoratif katman, hareketsiz. */
+  .foot::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(1px 1px at 14% 26%, rgba(237, 233, 225, .30) 50%, transparent 51%),
+      radial-gradient(1px 1px at 68% 16%, rgba(232, 133, 58, .34) 50%, transparent 51%),
+      radial-gradient(1px 1px at 41% 62%, rgba(237, 233, 225, .20) 50%, transparent 51%),
+      radial-gradient(1px 1px at 86% 48%, rgba(127, 177, 135, .30) 50%, transparent 51%),
+      radial-gradient(1px 1px at 24% 82%, rgba(237, 233, 225, .16) 50%, transparent 51%);
+  }
+
+  .foot-inner {
+    display: grid;
+    grid-template-columns: 1.6fr repeat(3, 1fr);
+    gap: clamp(1.5rem, 4vw, 3rem);
+    position: relative;
+    padding-bottom: 3rem;
+  }
+
+  .foot-word {
+    font-family: var(--font-display);
+    font-size: clamp(2.1rem, 4vw, 3.1rem);
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+    margin: 0 0 0.9rem;
+  }
+  .foot-word em { font-style: italic; color: var(--es-2); }
+  .foot-note {
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    color: var(--text-3);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .foot-h {
+    font-family: var(--font-mono);
+    font-size: var(--fs-micro);
+    font-weight: 400;
+    letter-spacing: var(--track-mono);
+    text-transform: uppercase;
+    color: var(--text-3);
+    margin: 0 0 0.9rem;
+  }
+  .foot-col ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+  .foot-col a {
+    font-size: var(--fs-sm);
+    color: var(--text-2);
+    transition: color var(--t-fast) var(--ease);
+    display: inline-block;
+  }
+  .foot-col a:hover { color: var(--text); }
+
+  .foot-base {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    padding-block: 1.3rem 2rem;
+    border-top: 1px solid var(--line);
+    font-size: var(--fs-xs);
+    color: var(--text-4);
+    position: relative;
+  }
+
+  @media (max-width: 820px) {
+    .foot-inner { grid-template-columns: 1fr 1fr; }
+    .foot-brand { grid-column: 1 / -1; }
+  }
+  @media (max-width: 460px) {
+    .foot-inner { grid-template-columns: 1fr; }
+  }
+</style>

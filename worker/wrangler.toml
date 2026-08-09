@@ -1,0 +1,18 @@
+name = "entelektuelsozluk-rss-watcher"
+main = "src/index.ts"
+compatibility_date = "2026-08-01"
+
+# Her gün 06:00 UTC (Türkiye saatiyle 09:00)
+[triggers]
+crons = ["0 6 * * *"]
+
+# Son görülen bölüm kimlikleri burada tutulur.
+# Oluşturmak için:  npx wrangler kv namespace create STATE
+[[kv_namespaces]]
+binding = "STATE"
+id = "BURAYA_KV_ID_YAZIN"
+
+[vars]
+# Cloudflare Pages → Settings → Builds → Deploy hooks adresinden alınır.
+# Gizli tutmak için tercihen:  npx wrangler secret put DEPLOY_HOOK_URL
+DEPLOY_HOOK_URL = ""

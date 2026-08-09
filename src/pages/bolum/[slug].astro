@@ -1,0 +1,399 @@
+---
+import Base from '../../layouts/Base.astro';
+import EpisodeCard from '../../components/EpisodeCard.astro';
+import {
+  episodes, getNode, getShow, getTopic, guests, seriesList,
+  relatedEpisodes, episodesBySeries, byShow,
+} from '../../lib/data';
+import { clockDuration, humanDuration, trDate, linkify, shortUrl } from '../../lib/text.mjs';
+import { SITE } from '../../lib/site';
+
+export function getStaticPaths() {
+  return episodes.map((ep) => ({ params: { slug: ep.slug }, props: { ep } }));
+}
+
+const { ep } = Astro.props;
+const node = getNode(ep.slug);
+const show = getShow(ep.show)!;
+const topic = node ? getTopic(node.topic) : null;
+const related = relatedEpisodes(ep.slug, 4);
+
+const person = node?.guest ? guests.find((g) => g.name === node.guest) : null;
+const series = node?.series ? seriesList.find((s) => s.slug === node.series) : null;
+const seriesEps = series ? episodesBySeries(series.slug) : [];
+const seriesIndex = series ? seriesEps.findIndex((e) => e.slug === ep.slug) : -1;
+
+// Aynı yayında bir önceki / bir sonraki bölüm (tarih sırasına göre).
+const showEps = byShow(ep.show);
+const pos = showEps.findIndex((e) => e.slug === ep.slug);
+const newer = pos > 0 ? showEps[pos - 1] : null;
+const older = pos >= 0 && pos < showEps.length - 1 ? showEps[pos + 1] : null;
+
+const paragraphs = ep.description.split(/\n{2,}/).filter(Boolean);
+
+// Sözlük maddelerinin açıklaması tek satır ("Kan nedir?"). Arama sonuçlarında
+// anlamlı görünmesi için künyeyle tamamlanır.
+const metaDescription =
+  ep.excerpt && ep.excerpt.length >= 60
+    ? ep.excerpt
+    : `${ep.excerpt ? ep.excerpt + ' ' : ''}${show.name} · ${humanDuration(ep.durationSec)} · ${trDate(ep.date)}. ${
+        ep.show === 'es'
+          ? 'Entelektüel Sözlük\'ün kısa madde başlarından biri.'
+          : 'Kafamda Deli Sorular bölümü.'
+      }`;
+
+const schema = {
+  '@context': 'https://schema.org',
+  '@type': 'PodcastEpisode',
+  name: ep.title,
+  description: ep.excerpt,
+  datePublished: ep.date,
+  duration: `PT${Math.floor(ep.durationSec / 60)}M${ep.durationSec % 60}S`,
+  url: `${SITE.url}/bolum/${ep.slug}`,
+  image: ep.image,
+  associatedMedia: { '@type': 'MediaObject', contentUrl: ep.audioUrl },
+  partOfSeries: { '@type': 'PodcastSeries', name: show.name, url: `${SITE.url}${ep.show === 'es' ? '/sozluk' : '/sohbetler'}` },
+  author: { '@type': 'Person', name: SITE.author },
+};
+---
+
+<Base
+  title={ep.title}
+  description={metaDescription}
+  show={ep.show}
+  image={ep.image}
+  type="article"
+  publishedAt={ep.date}
+  schema={schema}
+>
+  <article class="ep" data-playlist>
+    <div class="ep-hero">
+      <div class="wrap ep-hero-in">
+        <nav class="crumbs" aria-label="Konum">
+          <a href={ep.show === 'es' ? '/sozluk' : '/sohbetler'}>{show.name}</a>
+          {topic && <><span aria-hidden="true">·</span><a href={`/konu/${topic.id}`}>{topic.name}</a></>}
+        </nav>
+
+        <h1 class="ep-title" data-split>{ep.title}</h1>
+
+        <div class="ep-facts">
+          <span class="mono">{trDate(ep.date)}</span>
+          <span class="dot" aria-hidden="true"></span>
+          <span class="mono">{humanDuration(ep.durationSec)}</span>
+          {series && (
+            <>
+              <span class="dot" aria-hidden="true"></span>
+              <a class="mono ep-fact-link" href={`/seri/${series.slug}`}>
+                {series.title} · {seriesIndex + 1}/{seriesEps.length}
+              </a>
+            </>
+          )}
+          {person && (
+            <>
+              <span class="dot" aria-hidden="true"></span>
+              <a class="mono ep-fact-link" href={`/konuk/${person.slug}`}>{person.name}</a>
+            </>
+          )}
+        </div>
+
+        <div class="ep-actions">
+          <button
+            class="btn btn-primary ep-play"
+            data-play
+            data-slug={ep.slug}
+            data-title={ep.title}
+            data-audio={ep.audioUrl}
+            data-image={ep.image}
+            data-show={ep.show}
+            data-duration={ep.durationSec}
+            aria-label={`Oynat: ${ep.title}`}
+          >
+            <svg class="ic-play" viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+            <svg class="ic-pause" viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
+            <span>Dinle</span>
+            <span class="mono ep-play-dur">{clockDuration(ep.durationSec)}</span>
+          </button>
+
+          <button class="btn btn-ghost" id="shareBtn" data-share-url={`${SITE.url}/bolum/${ep.slug}`} data-share-title={ep.title}>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M12 15V3m0 0L8 7m4-4l4 4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            Paylaş
+          </button>
+
+          <a class="btn btn-ghost" href={ep.sourceUrl} target="_blank" rel="noopener noreferrer">
+            Spotify'da aç
+          </a>
+        </div>
+      </div>
+
+      <img class="ep-hero-art" src={ep.image} alt="" aria-hidden="true" loading="eager" fetchpriority="high" />
+    </div>
+
+    <div class="wrap ep-main">
+      <div class="ep-content">
+        {paragraphs.length > 0 ? (
+          <div class="prose">
+            {paragraphs.map((para) => (
+              <p>
+                {linkify(para).map((part) =>
+                  part.type === 'link'
+                    ? <a class="link" href={part.href} target="_blank" rel="noopener noreferrer nofollow">{shortUrl(part.value)}</a>
+                    : part.value
+                )}
+              </p>
+            ))}
+          </div>
+        ) : (
+          <p class="prose ep-noteless">Bu bölüm için açıklama bulunmuyor.</p>
+        )}
+
+        {series && seriesEps.length > 1 && (
+          <section class="ep-series" aria-labelledby="series-h">
+            <h2 id="series-h" class="ep-sub">Bu seride</h2>
+            <ol class="series-list">
+              {seriesEps.map((s, i) => (
+                <li class:list={{ now: s.slug === ep.slug }}>
+                  <span class="mono sl-n">{String(i + 1).padStart(2, '0')}</span>
+                  {s.slug === ep.slug
+                    ? <span class="sl-title">{s.title}</span>
+                    : <a class="sl-title" href={`/bolum/${s.slug}`}>{s.title}</a>}
+                  <span class="mono sl-dur">{clockDuration(s.durationSec)}</span>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+      </div>
+
+      <aside class="ep-side">
+        <div class="side-card">
+          <h2 class="ep-sub">Yayın</h2>
+          <a class="side-show" href={ep.show === 'es' ? '/sozluk' : '/sohbetler'}>
+            <img src={show.image} alt="" width="52" height="52" loading="lazy" />
+            <span>
+              <strong>{show.name}</strong>
+              <span class="mono">{byShow(ep.show).length} bölüm</span>
+            </span>
+          </a>
+        </div>
+
+        {topic && (
+          <div class="side-card">
+            <h2 class="ep-sub">Küme</h2>
+            <a class="topic-chip" href={`/konu/${topic.id}`}>
+              <span class="tc-name">{topic.name}</span>
+              <span class="mono">{topic.count}</span>
+            </a>
+            <p class="side-blurb">{topic.blurb}</p>
+          </div>
+        )}
+
+        <div class="side-card">
+          <h2 class="ep-sub">Uzayda gör</h2>
+          <a class="btn btn-ghost btn-sm side-full" href={`/uzay?ep=${ep.slug}`}>
+            Bu düğüme git
+          </a>
+          <p class="side-blurb">Bölümü arşiv haritasında, komşularıyla birlikte görün.</p>
+        </div>
+      </aside>
+    </div>
+
+    {related.length > 0 && (
+      <section class="wrap ep-related" aria-labelledby="rel-h" data-stagger>
+        <div class="sec-head">
+          <h2 id="rel-h">Yakın düğümler</h2>
+          <p class="sec-note">Ortak kavramlara göre en yakın bölümler</p>
+        </div>
+        <div class="rel-grid">
+          {related.map((r, i) => <EpisodeCard ep={r} index={i} reveal />)}
+        </div>
+      </section>
+    )}
+
+    <nav class="wrap ep-nav" aria-label="Bölümler arası gezinme">
+      {older ? (
+        <a class="ep-nav-item prev" href={`/bolum/${older.slug}`}>
+          <span class="mono">Önceki</span>
+          <span class="enl-title">{older.title}</span>
+        </a>
+      ) : <span></span>}
+      {newer && (
+        <a class="ep-nav-item next" href={`/bolum/${newer.slug}`}>
+          <span class="mono">Sonraki</span>
+          <span class="enl-title">{newer.title}</span>
+        </a>
+      )}
+    </nav>
+  </article>
+</Base>
+
+<script>
+  import '../../scripts/share';
+</script>
+
+<style>
+  /* ── Hero ── */
+  .ep-hero { position: relative; padding-block: clamp(6.5rem, 12vh, 9.5rem) clamp(2rem, 4vw, 3.5rem); overflow: hidden; }
+  .ep-hero-in { position: relative; z-index: 1; max-width: 62rem; }
+
+  /* Kapak görseli arka planda erir — okunabilirliği bozmadan renk verir. */
+  .ep-hero-art {
+    position: absolute;
+    top: -18%; right: -8%;
+    width: min(46vw, 520px);
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: 50%;
+    filter: blur(58px) saturate(1.5);
+    opacity: 0.3;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .crumbs {
+    display: flex; gap: 0.5rem; align-items: center;
+    font-family: var(--font-mono);
+    font-size: var(--fs-micro);
+    letter-spacing: var(--track-mono);
+    text-transform: uppercase;
+    color: var(--text-3);
+    margin-bottom: 1.1rem;
+  }
+  .crumbs a { transition: color var(--t-fast) var(--ease); }
+  .crumbs a:hover { color: var(--accent-2); }
+
+  .ep-title {
+    font-size: clamp(2rem, 5vw, 3.9rem);
+    font-weight: 500;
+    letter-spacing: -0.018em;
+    margin-bottom: 1.2rem;
+  }
+
+  .ep-facts {
+    display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap;
+    font-size: var(--fs-xs);
+    color: var(--text-3);
+    margin-bottom: 1.8rem;
+  }
+  .ep-facts .dot { width: 3px; height: 3px; border-radius: 50%; background: var(--text-4); }
+  .ep-fact-link { color: var(--accent-2); transition: opacity var(--t-fast) var(--ease); }
+  .ep-fact-link:hover { opacity: 0.75; }
+
+  .ep-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+  .ep-play .ic-pause { display: none; }
+  .ep-play.is-playing .ic-play { display: none; }
+  .ep-play.is-playing .ic-pause { display: block; }
+  /* Turuncu zemin üzerinde okunabilir kalması için opaklık yerine
+     doğrudan koyu mürekkep tonu kullanılıyor. */
+  .ep-play-dur { color: color-mix(in srgb, var(--void) 62%, var(--accent)); font-size: var(--fs-micro); }
+
+  /* ── Gövde ── */
+  .ep-main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 17rem;
+    gap: clamp(1.5rem, 4vw, 3.5rem);
+    align-items: start;
+    padding-bottom: var(--sec-pad);
+  }
+
+  .prose { max-width: min(var(--measure), 100%); display: grid; gap: 1.15rem; color: var(--text-2); }
+  .prose p { overflow-wrap: anywhere; }
+  .prose p { font-size: 1.04rem; line-height: 1.72; }
+  .ep-noteless { color: var(--text-4); font-style: italic; }
+
+  .ep-sub {
+    font-family: var(--font-mono);
+    font-size: var(--fs-micro);
+    font-weight: 400;
+    letter-spacing: var(--track-mono);
+    text-transform: uppercase;
+    color: var(--text-3);
+    margin-bottom: 0.85rem;
+  }
+
+  /* ── Seri listesi ── */
+  .ep-series { margin-top: 2.5rem; }
+  .series-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.15rem; max-width: min(var(--measure), 100%); }
+  .series-list li {
+    display: flex; align-items: center; gap: 0.85rem;
+    padding: 0.65rem 0.75rem;
+    border-radius: var(--r-sm);
+    border: 1px solid transparent;
+    transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+  }
+  .series-list li:hover { background: var(--ink-2); }
+  .series-list li.now { background: var(--accent-soft); border-color: var(--accent-line); }
+  .sl-n { color: var(--text-4); font-size: var(--fs-micro); flex: none; }
+  .sl-title { flex: 1; font-size: var(--fs-sm); }
+  .series-list li.now .sl-title { color: var(--accent-2); font-weight: 600; }
+  .sl-dur { color: var(--text-4); font-size: var(--fs-micro); flex: none; }
+
+  /* ── Yan sütun ── */
+  .ep-side { display: grid; gap: 1rem; position: sticky; top: 5.5rem; }
+  .side-card {
+    padding: 1rem;
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: var(--ink-2);
+  }
+  .side-show { display: flex; gap: 0.7rem; align-items: center; }
+  .side-show img { border-radius: var(--r-sm); flex: none; }
+  .side-show span { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
+  .side-show strong { font-size: var(--fs-sm); font-weight: 600; }
+  .side-show .mono { font-size: var(--fs-micro); color: var(--text-3); }
+  .side-show:hover strong { color: var(--accent-2); }
+
+  .topic-chip {
+    display: flex; align-items: center; justify-content: space-between; gap: 0.6rem;
+    padding: 0.55rem 0.8rem;
+    border: 1px solid var(--accent-line);
+    background: var(--accent-soft);
+    border-radius: var(--r-full);
+    transition: background var(--t-fast) var(--ease);
+  }
+  .topic-chip:hover { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+  .tc-name { font-size: var(--fs-sm); font-weight: 600; color: var(--accent-2); }
+  .topic-chip .mono { color: var(--text-3); font-size: var(--fs-micro); }
+
+  .side-blurb { font-size: var(--fs-xs); color: var(--text-3); line-height: 1.5; margin-top: 0.65rem; }
+  .side-full { width: 100%; }
+
+  /* ── İlgili ── */
+  .ep-related { padding-bottom: var(--sec-pad); }
+  .sec-head { margin-bottom: 1.6rem; }
+  .sec-head h2 { font-size: var(--fs-h2); }
+  .sec-note { font-size: var(--fs-sm); color: var(--text-3); margin-top: 0.35rem; }
+  .rel-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 1rem; }
+
+  /* ── Alt gezinme ── */
+  .ep-nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    padding-bottom: var(--sec-pad);
+  }
+  .ep-nav-item {
+    display: flex; flex-direction: column; gap: 0.3rem;
+    padding: 1.1rem 1.2rem;
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: var(--ink-2);
+    transition: border-color var(--t-mid) var(--ease), background var(--t-mid) var(--ease);
+  }
+  .ep-nav-item:hover { border-color: var(--accent-line); background: var(--ink-3); }
+  .ep-nav-item .mono { font-size: var(--fs-micro); color: var(--text-3); letter-spacing: var(--track-mono); text-transform: uppercase; }
+  .ep-nav-item.next { text-align: right; }
+  .enl-title { font-size: var(--fs-sm); font-weight: 500; }
+  .ep-nav-item:hover .enl-title { color: var(--accent-2); }
+
+  @media (max-width: 900px) {
+    .ep-main { grid-template-columns: minmax(0, 1fr); }
+    .ep-side { position: static; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+  }
+  @media (max-width: 560px) {
+    .ep-nav { grid-template-columns: 1fr; }
+    .ep-nav-item.next { text-align: left; }
+    .ep-hero-art { width: 80vw; top: -10%; opacity: 0.2; }
+  }
+</style>
